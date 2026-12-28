@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>โดสสุดท้าย | CPE CTF 2027</title>
+<style>
+/* กลางคืนสีสนิม = เมืองที่ติดเชื้อ, กระดาษสีกระดูก = แฟ้มคดี, เขียวน้ำทะเล = ยาต้าน, เหลืองแถบดำ = งานภาคสนาม */
+:root{--night:#150d0c;--bone:#ece5d3;--sunk:#ddd4bd;--ink:#231917;--soft:#5b4d47;--rule:#b9ac92;--serum:#0c665c;--glow:#58d3bf;--blood:#9c2219;--tape:#f2b90c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--night)}
+body{margin:0;color:var(--bone);font:17px/1.7 Kanit,"Leelawadee UI",Tahoma,sans-serif;overflow-x:hidden;font-synthesis:none}h1{font-synthesis:weight}
+code,pre,input,select,textarea,.mono{font-family:Consolas,"Leelawadee UI",monospace;font-size:15px}
+main,header>div{max-width:1060px;margin:auto;padding:0 20px}
+header{position:relative;height:470px;background:linear-gradient(#1b0f10,#4a1a15 48%,#a5452a 82%);overflow:hidden}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(#24475a,#d98f6d 60%,#ffdda6 84%);opacity:0;transition:opacity 3s}
+body.cured header::after{opacity:1}
+#horde{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+header>div{position:relative;z-index:2;padding-top:52px}
+h1{margin:0;font-size:68px;line-height:1.2;font-weight:700}h2{margin:0 0 6px;font-size:28px;line-height:1.35}h3{margin:0 0 8px;font-size:19px;line-height:1.4}
+p{margin:0 0 12px;max-width:66ch}header p{max-width:31em;text-wrap:balance;font-size:19px;text-shadow:0 1px 6px #1b0f10}
+.fiction{background:#0b0707;color:#d8cdb8;text-align:center;padding:6px 20px;font-size:15px}
+.warn{background:var(--tape);color:#231917;text-align:center;padding:6px 20px;font-size:15px}
+/* ขวดยา 3 ขวด: เติมเต็มเมื่อถึงด่านนั้น */
+nav{display:grid;grid-template-columns:repeat(3,1fr);max-width:1060px;margin:auto;padding:22px 20px 0;gap:12px}
+nav button{display:flex;align-items:center;gap:14px;background:none;color:var(--bone);text-align:left;padding:8px 10px;border-radius:8px;font-weight:400;line-height:1.35}
+nav button::before{content:"";flex:none;width:22px;height:52px;border:2px solid currentColor;border-top-width:7px;border-radius:3px 3px 11px 11px;background:linear-gradient(var(--glow),var(--glow)) bottom/100% var(--fill,0%) no-repeat;transition:background-size 1.2s}
+nav button.on{--fill:45%}nav button.full{--fill:88%}
+nav button[aria-current=true]{font-weight:700;background:#33201c}
+nav button:disabled{background:none;color:#9b8a80}
+section{padding:34px 0 60px}
+.cols{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-top:20px;align-items:start}.cols>*{min-width:0}.stack{display:grid;gap:20px}
+.sheet{background:var(--bone);color:var(--ink);border-radius:4px;padding:20px 22px}
+.sheet .mute{color:var(--soft)}
+.field{background:#231917;border:2px solid var(--tape);border-radius:4px;padding:30px 20px 16px;position:relative;overflow:hidden}
+.field::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(-45deg,var(--tape) 0 14px,#231917 14px 28px)}
+.field h3,.field b{color:var(--tape)}.field p:last-child{margin:0}
+.clip{border-left:5px solid var(--blood);background:#241615;padding:16px 20px;margin:18px 0 0;max-width:none}.clip p:last-child{margin:0}.clip b{color:#ff9f8c}
+pre{background:var(--sunk);border-radius:3px;padding:14px;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+label{display:block;margin-bottom:12px}label span{display:block;margin-bottom:4px;color:var(--soft);font-size:15px}
+input,select,textarea{width:100%;background:#fbf8ef;color:var(--ink);border:1px solid #7d6d62;border-radius:4px;padding:10px 12px}
+button{font:inherit;font-weight:600;background:var(--serum);color:#fff;border:0;border-radius:4px;padding:10px 18px;cursor:pointer}
+.sheet button:hover:enabled{background:#084c45}button:disabled{background:#8d8175;color:#fff;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}.sheet :focus-visible{outline-color:var(--serum)}
+.msg{min-height:1.7em;margin:12px 0 0;color:var(--blood)}.msg.ok{color:var(--serum)}
+details{border-top:1px solid var(--rule);padding:10px 0}summary{cursor:pointer}details p{margin:8px 0 0}
+.row{display:grid;grid-template-columns:120px 1fr;gap:10px}
+.result{margin-top:20px;border-top:6px solid var(--serum)}
+.result blockquote{margin:0 0 14px;font-size:20px;line-height:1.6}
+ul{margin:0 0 14px;padding-left:22px}
+.choose{display:flex;flex-wrap:wrap;gap:12px}
+#boom{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 70%,#f2b90c,#c2411c 35%,#150d0c 75%)}#boom[hidden]{display:none}#boom h2{font-size:64px;margin:0}#boom p{margin:0 auto 20px;font-size:20px}
+.win{background:#e5f4ef;color:#10312c;border-top:6px solid var(--glow);padding:26px 24px;margin-top:30px;border-radius:4px}.win strong{display:block;font:700 24px Consolas,monospace;overflow-wrap:anywhere;margin-top:8px}
+@media(max-width:760px){header{height:430px}h1{font-size:46px}header p{font-size:17px}.cols{grid-template-columns:1fr}.row{grid-template-columns:1fr}
+nav{gap:4px;padding:18px 8px 0}nav button{flex-direction:column;text-align:center;font-size:15px;gap:8px;padding:8px 2px}}
+@media(prefers-reduced-motion:reduce){header::after,nav button::before{transition:none}}
+/* ---------- เลือกโหมด ---------- */
+#gate{position:fixed;inset:0;z-index:30;background:var(--night);display:grid;grid-template-rows:auto 1fr;overflow:auto}
+#gate>div:first-child{padding:26px 28px 18px;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline}#gate h2{font-size:40px;margin:0}#gate p{margin:0}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-height:420px}
+.modes button{position:relative;border-radius:0;padding:0;overflow:hidden;background:#150d0c;text-align:left;display:flex;flex-direction:column}
+.modes img{flex:1 1 0;min-height:0;width:100%;object-fit:cover;object-position:50% 62%;transition:transform .5s}.modes button:hover img,.modes button:focus-visible img{transform:scale(1.035)}
+.modes button>span{position:relative;padding:18px 28px 24px;background:#150d0c;color:var(--bone);font-weight:400}
+#restart{margin-left:auto;background:#9c2219}#restart:hover{background:#b92c21}
+#golinux img,[data-mode=web] img{object-position:0 40%}
+.modes b{display:block;font-size:30px;line-height:1.35}.modes i{display:inline-block;font-style:normal;font-weight:600;background:var(--serum);color:#fff;border-radius:4px;padding:8px 18px;margin-top:12px}
+.modes button:focus-visible{outline-offset:-6px}
+[data-mode=web] img{object-position:left top}body:has(#gate:not([hidden])){overflow:hidden}
+#gatemsg{color:#ffb3a5;width:100%}#gatemsg:empty{display:none}
+#swap{position:absolute;top:16px;right:20px;z-index:3}
+/* ---------- โหมด 3D ---------- */
+#three{position:fixed;inset:0;z-index:10;background:var(--night);user-select:none;-webkit-user-select:none}
+#w3{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hurt{position:absolute;inset:0;background:var(--blood);opacity:0;pointer-events:none}#hurt.on{animation:hurt 1.1s}@keyframes hurt{0%{opacity:.85}100%{opacity:0}}
+.goal{position:absolute;left:18px;top:16px;max-width:min(430px,calc(100% - 250px));background:#150d0ce6;border-left:5px solid var(--glow);padding:10px 16px;line-height:1.4;pointer-events:none}
+.goal b{display:block;font-weight:600}.goal span{color:var(--glow)}#arrow{display:inline-block;margin-right:6px}
+.tools{position:absolute;right:18px;top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.tools button{background:#33201c;padding:8px 14px}.tools button:hover{background:#4a2f29}
+#act{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);font-size:19px;max-width:calc(100% - 36px)}#act kbd{font:700 16px Consolas,monospace;background:#fff;color:var(--ink);border-radius:3px;padding:2px 9px;margin-right:8px}
+.keys{position:absolute;left:0;right:0;bottom:0;padding:10px 18px;margin:0;max-width:none;text-align:center;background:#150d0cd9;font-size:15px;pointer-events:none}
+.dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:#ffffffb0;pointer-events:none}
+#stick{position:absolute;left:24px;bottom:30px;width:124px;height:124px;border-radius:50%;border:2px solid #ece5d399;background:#150d0c80;touch-action:none;display:none}#stick i{position:absolute;left:37px;top:37px;width:46px;height:46px;border-radius:50%;background:var(--bone);pointer-events:none}
+@media(pointer:coarse){#stick{display:block}.keys,#act kbd{display:none}#act{left:auto;right:18px;transform:none;bottom:60px;max-width:55%}}
+#toast{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:25;background:var(--tape);color:var(--ink);padding:12px 20px;border-radius:4px;width:max-content;max-width:calc(100% - 32px)}
+#dock:not([hidden])~#toast{top:auto;bottom:28px}
+#dock{position:fixed;inset:0;z-index:20;background:#0b0707c7;display:grid;place-items:center;padding:16px}
+#dock>div{width:min(1080px,100%);max-height:100%;overflow:auto;background:#241615;border-top:6px solid var(--glow);padding:18px 20px 22px}
+.dockhead{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}.dockhead h2{margin:0;font-size:24px}
+#dockbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;align-items:start}#dockbody>*{margin:0!important;min-width:0}#dockbody>section{padding:0}
+body.m3{overflow:hidden}body.m3 main,body.m3 header,body.m3 nav,body.m3 .fiction,body.m3 .warn{display:none}
+@media(max-width:760px){#gate{grid-template-rows:auto auto}.modes{grid-template-columns:1fr;grid-auto-rows:max-content}.modes img{flex:none;height:180px}#gate h2{font-size:30px}.goal{max-width:none;right:18px;top:112px}.tools{left:18px}.tools button{padding:7px 10px;font-size:15px}#toast{top:200px}}
+@media(prefers-reduced-motion:reduce){#hurt.on{animation-duration:.4s}.modes img{transition:none}}
+/* ---------- ฉบับ 3 ด่าน: หนึ่งจอหนึ่งงาน ข้อความสั้น ---------- */
+header{height:300px}header>div{padding-top:34px}h1{font-size:60px}
+#hud{position:sticky;top:0;z-index:5;background:#150d0c;border-bottom:1px solid #3a2521}
+#hud>div{max-width:1060px;margin:auto;padding:8px 20px;display:flex;align-items:center;gap:14px}
+nav{flex:1;padding:0;margin:0;max-width:none}nav button{padding:6px 8px}nav button::before{height:40px;width:18px;border-top-width:6px}
+#clock,#clock3{font:700 20px Consolas,monospace;color:var(--tape);white-space:nowrap}#clock.late,#clock3.late{color:#ff8a75}
+#snd{background:#33201c;padding:7px 12px;font-size:15px}
+section{padding:26px 0 70px}.goalline{font-size:20px;margin:0}
+.sheet h3 small{font-weight:400;color:var(--soft);font-size:15px}
+#signal{max-height:170px;overflow:auto;user-select:all;word-break:break-all}
+.pair{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pair a{color:var(--serum);font-weight:600}
+.place{font-size:40px;font-weight:700;line-height:1.25;margin:0 0 6px}
+ol{margin:0;padding-left:22px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sheet button.quiet{background:#3a2a25}
+#nums{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px;font:700 18px Consolas,monospace}#nums dt{color:var(--serum)}#nums dd{margin:0;user-select:all}
+.lamps{display:flex;gap:8px;margin-bottom:14px}.lamps i{flex:1;height:8px;border-radius:4px;background:var(--rule)}.lamps i.ok{background:#1f9b86}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.pad button{background:#3a2a25;font:700 22px Consolas,monospace;padding:10px 0}.sheet .pad button:hover:enabled{background:#543c35}
+.code{font:700 30px Consolas,monospace;letter-spacing:.35em;text-align:center}
+#phone{background:#0e1514;color:#dff5ef;border:6px solid #2b2422;border-radius:26px;padding:20px;text-align:center}#phone b{display:block;font:700 44px Consolas,monospace;letter-spacing:.12em;color:var(--glow)}#phone p{margin:0 auto}
+.bar{height:6px;border-radius:3px;background:#23403b;margin:10px 0 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--glow)}
+.lock{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}.lock:first-of-type{border-top:0}
+.lock>span:first-child{width:28px;height:28px;border-radius:50%;background:var(--blood);color:#fff;display:grid;place-items:center;font-weight:700}.lock.ok>span:first-child{background:var(--serum)}
+.lock b,.lock small{display:block}.lock small{color:var(--soft);font-size:15px}
+.shot{width:100%;display:block;border-radius:3px;margin-bottom:12px}
+.learn{border-left:4px solid var(--serum);background:#dfe7d9;padding:8px 12px;margin:12px 0 0}
+.field .msg{color:#ffb3a5}.field .msg.ok{color:var(--glow)}
+@media(max-width:760px){header{height:250px}h1{font-size:44px}#hud>div{flex-wrap:wrap;padding:6px 8px;gap:6px 12px}nav{order:3;flex-basis:100%}nav button{font-size:14px}nav button::before{height:26px;width:14px}.place{font-size:32px}}
+</style>
+</head>
+<body>
+<div class="fiction">เหตุการณ์สมมติเพื่อการเรียนวิชา Cyber Security</div>
+<div class="warn" id="placeholder" hidden>PIN และรหัสเครื่องยังไม่ได้ยืนยันหน้างาน</div>
+<header>
+  <canvas id="horde" aria-hidden="true"></canvas><button id="swap" class="swap">เปลี่ยนโหมด</button>
+  <div><h1>โดสสุดท้าย</h1><p>มทส. ถูกปิดตาย เอายาโดสสุดท้ายขึ้นเครื่องให้ทันใน 2 ชั่วโมง</p></div>
+</header>
+<div id="hud"><div><nav id="nav" aria-label="ด่าน"><button data-s="1">1. ถอดรหัส</button><button data-s="2">2. เข้าห้องแล็บ</button><button data-s="3">3. เอาเครื่องขึ้น</button></nav><span id="clock" title="เวลาที่เหลือ">2:00:00</span><button id="snd">ปิดเสียง</button></div></div>
+<main>
+<section id="s1">
+  <h2>ข้อความสุดท้ายของ ดร.คณิน</h2>
+  <div class="clip" id="clip1"><p><b>ดร.บุญ ส่งคลิปมา 03:10</b></p><p>"เชื้อหลุดทั้ง มทส. แล้ว รัฐบาลจะทิ้งระเบิดในอีก 2 ชั่วโมง ไปเอายาในห้องแล็บ แล้วขึ้นเฮลิคอปเตอร์หนีออกมา!"</p></div>
+  <div class="cols">
+    <div class="sheet" id="sig"><h3>ข้อความที่ดักได้ <small>ห่อไว้ 2 ชั้น</small></h3>
+      <pre id="signal" tabindex="0">กำลังโหลด</pre>
+      <div class="pair"><button id="peel">ถอด Base64</button><button id="copy" class="quiet">คัดลอก</button></div>
+      <div id="peeled" hidden><p style="margin:14px 0 6px"><b>ชั้นนอกเปิดแล้ว</b> จดเลขในตารางไปใช้ต่อ</p><dl id="nums"></dl><details><summary>ดูข้อความเต็ม</summary><pre id="inner" style="margin:8px 0 0"></pre></details></div>
+      <details style="margin-top:14px"><summary>คำใบ้ 1: ชั้นนอก</summary><p>มีแต่ A-Z a-z 0-9 + / แบบนี้คือ Base64 กดปุ่ม ถอด Base64</p></details>
+      <details><summary>คำใบ้ 2: ชั้นใน</summary><p>ล็อกด้วย AES กุญแจมาจาก Diffie-Hellman ที่ใช้เลขเล็กเกินไป หา a ที่ g^a mod p = A แล้ว S = B^a mod p</p></details>
+      <details><summary>คำใบ้ 3: ใช้เครื่องคิดเลข</summary><p>ใส่ p, g, A ในข้อ 1 จะได้ a แล้วใส่ B ในข้อ 2 จะได้ S</p></details></div>
+    <div class="stack" id="calc">
+      <form class="sheet" id="t1"><h3>1. หาเลขลับ a <small>จาก g^a mod p = A</small></h3>
+        <div class="trio"><label><span>p</span><input name="p" inputmode="numeric" autocomplete="off" required></label><label><span>g</span><input name="g" inputmode="numeric" autocomplete="off" required></label><label><span>A</span><input name="A" inputmode="numeric" autocomplete="off" required></label></div>
+        <button>ไล่หา a</button><p class="msg" role="status"></p></form>
+      <form class="sheet" id="t2"><h3>2. คำนวณ S <small>จาก B^a mod p</small></h3>
+        <div class="trio"><label><span>B</span><input name="B" inputmode="numeric" autocomplete="off" required></label><label><span>a</span><input name="a" inputmode="numeric" autocomplete="off" required></label><label><span>p</span><input name="p" inputmode="numeric" autocomplete="off" required></label></div>
+        <button>คำนวณ S</button><p class="msg" role="status"></p></form>
+      <form class="sheet" id="f1"><h3>3. เปิดชั้นใน</h3>
+        <label><span>เลข S</span><input class="code" name="s" inputmode="numeric" autocomplete="off" required></label>
+        <button>เปิดข้อความ</button><p class="msg" role="status"></p></form>
+    </div>
+  </div>
+  <div class="sheet result" id="d1" hidden><h3>เปิดได้แล้ว ไปที่</h3><p class="place" id="place"></p><p id="note"></p><pre id="cred"></pre><button data-go="2">ไปด่าน 2</button></div>
+</section>
+
+<section id="s2" hidden>
+  <h2>ประตูห้องแล็บ</h2><p class="goalline">พิสูจน์ 3 อย่าง แล้วประตูจะเปิด</p>
+  <div class="cols">
+    <div class="stack">
+      <form class="sheet" id="f2"><div class="lamps"><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i></div><h3>1. รหัสผ่าน <small>จากข้อความด่าน 1</small></h3>
+        <label><span>ชื่อผู้ใช้</span><input name="username" autocomplete="off" required></label><label><span>รหัสผ่าน</span><input name="password" type="password" autocomplete="off" required></label>
+        <button>ตรวจ</button><p class="msg" role="status"></p></form>
+      <form class="sheet" id="f3" hidden><h3>2. PIN <small>ต้องไปหาที่หมุดจริง</small></h3>
+        <label><span>เลข 6 หลัก</span><input class="code" name="pin" maxlength="6" inputmode="numeric" autocomplete="off" required></label><div class="pad" id="pad"></div>
+        <button>ใส่ PIN</button><p class="msg" role="status"></p></form>
+      <form class="sheet" id="f4" hidden><h3>3. OTP <small>ดูจากโทรศัพท์</small></h3>
+        <label><span>เลข 6 หลัก</span><input class="code" name="otp" maxlength="6" inputmode="numeric" autocomplete="off" required></label><button>เปิดประตู</button><p class="msg" role="status"></p></form>
+    </div>
+    <div class="stack">
+      <div class="field" id="field2"><h3>ออกภาคสนาม: <span id="place2"></span></h3><p>หาหมุดในกรงแดงขาว แล้วต่อเลข 3 ชุด ชุดละ 2 หลัก</p><ol><li>เลขท้ายของรหัสหมุด</li><li>จำนวนแถบแดงบนราวทั้ง 4 ด้าน</li><li>เลขท้ายของปีบนป้าย</li></ol><p style="margin-top:10px">ดูจากนอกกรง ห้ามปีนหรือจับหมุด</p></div>
+      <div id="phone"><p>โทรศัพท์ของ ดร.คณิน</p><b id="otp">------</b><div class="bar"><i id="left"></i></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s3" hidden>
+  <h2>เอาเฮลิคอปเตอร์ขึ้น</h2>
+  <div class="clip" id="clip3"><p><b>ได้ยาโดสสุดท้ายแล้ว</b></p><p>ระบบเตือน: dr.boon พยายามเข้าระบบ 17 ครั้ง ล่าสุด 5 นาทีก่อน</p></div>
+  <div class="cols">
+    <div class="stack">
+      <div class="sheet" id="locks"><h3>ตู้กุญแจเครื่อง <small>ต้องผ่านครบ 3 ข้อ</small></h3><div id="checks"></div><button id="key" style="margin-top:12px">ขอกุญแจเครื่อง</button><p class="msg" id="keymsg" role="status"></p></div>
+      <form class="sheet" id="f5"><h3>แก้โปรไฟล์ของฉัน</h3><label><span>ข้อมูลที่จะส่ง (JSON)</span><textarea name="json" rows="3" spellcheck="false">{"nickname": "kanin"}</textarea></label>
+        <button>บันทึก</button><p class="msg" role="status"></p><pre id="me" style="margin-top:8px"></pre>
+        <details><summary>คำใบ้</summary><p>ระบบแสดงข้อมูลอะไรของคุณบ้าง ลองส่งช่องอื่นนอกจาก nickname</p></details></form>
+      <div class="sheet" id="appr" hidden><h3>คำขอรออนุมัติ</h3><p><b>บัญชีของคุณ</b> ขอเพิ่มระดับเป็น 3</p><button id="approve">อนุมัติ</button><p class="msg" id="apprmsg" role="status"></p></div>
+    </div>
+    <div class="field" id="air"><h3>ออกภาคสนาม: เครื่องลำนี้</h3><img class="shot" src="/photo.jpg" alt="เฮลิคอปเตอร์สีแดงขาวจอดอยู่ในสนามหญ้า">
+      <ol><li>เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง</li><li>ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน</li></ol><p style="margin:10px 0">ดูจากพื้น ห้ามปีนหรือเปิดฝา</p>
+      <form id="f6"><label><span style="color:var(--bone)">รหัสเครื่อง เช่น 0000-X00</span><input class="code" style="letter-spacing:.1em" name="code" autocomplete="off" required></label><button>ยืนยันเครื่อง</button><p class="msg" role="status"></p></form></div>
+  </div>
+  <div id="decide" hidden><div class="sheet result"><h3>ได้กุญแจเครื่องแล้ว</h3><p>ในตู้มีบันทึกของคืนที่เชื้อหลุด</p><ul id="log"></ul>
+    <button id="fly" style="margin-top:12px">ขึ้นบินพร้อมยา</button><p class="msg" id="endmsg" role="status"></p></div></div>
+</section>
+<section id="s4" hidden><div class="win"><h2>เฮลิคอปเตอร์ขึ้นบินแล้ว</h2><p>ยาออกจาก มทส. ทันเวลา รัฐบาลยกเลิกการทิ้งระเบิด ผู้ติดเชื้อค่อย ๆ กลับเป็นคน</p><p style="margin:0">Flag ของทีม</p><strong id="flag"></strong></div></section>
+</main>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gatehead">
+  <div><h2 id="gatehead">เลือกวิธีเล่น</h2><p>โจทย์และ Flag ชุดเดียวกัน สลับโหมดระหว่างเล่นได้ ความคืบหน้าไม่หาย</p><p id="gatemsg" role="alert"></p><button id="restart">เริ่มเกมใหม่</button></div>
+  <div class="modes">
+    <button data-mode="web"><img src="/mode-web.jpg" alt=""><span><b>โหมดเว็บ</b>แก้ทีละด่าน อ่านง่าย เหมาะเล่นเป็นทีม<br><i>เล่นแบบเว็บ</i></span></button>
+    <button id="golinux"><img src="/mode-linux.jpg" alt=""><span><b>โหมด Linux</b>พิมพ์คำสั่งในเทอร์มินัล มีปุ่มช่วย<br><i>เล่นแบบ Linux</i></span></button>
+    <button data-mode="3d"><img src="/mode-3d.jpg" alt=""><span><b>โหมด 3D</b>ถือไฟฉายเดินฝ่าซอมบี้ ใส่หูฟังจะสนุกกว่า<br><i>เล่นแบบ 3D</i></span></button>
+  </div>
+</div>
+<div id="three" hidden>
+  <canvas id="w3" tabindex="-1" aria-label="ฉาก 3 มิติ เดินด้วย W A S D"></canvas>
+  <div class="dot"></div><div id="hurt"></div>
+  <div class="goal" aria-live="polite"><b id="task"></b><span><span id="arrow" aria-hidden="true">▲</span><span id="dist"></span></span></div>
+  <div class="tools"><span id="clock3">2:00:00</span><button id="file">แฟ้มหลักฐาน</button><button id="mute">ปิดเสียง</button><button class="swap">เปลี่ยนโหมด</button></div>
+  <button id="act" hidden><kbd>E</kbd><span id="actname"></span></button>
+  <div id="stick"><i></i></div>
+  <p class="keys">W A S D เดิน, Shift วิ่ง, เมาส์หันมอง, E เปิดดู, F แฟ้มหลักฐาน, Esc ปล่อยเมาส์เพื่อกดปุ่ม | ส่องไฟฉายใส่ซอมบี้จะทำให้มันหยุด</p>
+</div>
+<div id="boom" role="alertdialog" aria-labelledby="boomt" hidden><div><h2 id="boomt">หมดเวลา</h2><p>ระเบิดลงแล้ว ไม่มีใครออกจาก มทส. ได้</p><button id="again">เริ่มใหม่</button></div></div>
+<div id="dock" role="dialog" aria-modal="true" aria-labelledby="dockname" hidden><div><div class="dockhead"><h2 id="dockname"></h2><button id="dockclose">ปิด (Esc)</button></div><div id="dockbody"></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = (q) => document.querySelector(q);
+let mode = "", open = 1, stage = 1;
+</script>
+<script src="/horde.js"></script>
+<script src="/tools.js"></script>
+<script>
+// ---------- เสียงสั้น ๆ ----------
+let mute = false, ac = null;
+function beep(...notes) { if (mute || mode === "3d") return; try { ac ||= new AudioContext(); ac.resume(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .18); }); } catch {} }
+$("#snd").onclick = () => { mute = !mute; $("#snd").textContent = mute ? "เปิดเสียง" : "ปิดเสียง"; };
+
+// ---------- สถานะมาจาก server ทั้งหมด หน้าเว็บมีหน้าที่แสดงผล ----------
+const store = sessionStorage;
+$("#restart").onclick = () => { if (confirm("เริ่มเกมใหม่? ความคืบหน้าและเวลาจะเริ่มนับใหม่ทั้งหมด")) { sessionStorage.clear(); location.reload(); } };
+$("#golinux").onclick = () => { store.t0 ||= Date.now(); location.href = "/linux"; };
+let st = { stage: 1 }, token = store.token || "", dose = !!store.dose;
+const NAMES = { role: "ตำแหน่ง (RBAC)", clearance: "ระดับความลับ (MLS)", aircraft: "อยู่ที่เครื่องจริง (ABAC)" };
+async function api(method, url, body) {
+  const r = await fetch(url, { method, body: body && JSON.stringify(body), headers: token ? { Authorization: "Bearer " + token } : {} }), d = await r.json();
+  if (!r.ok) { beep(180, 140); throw Object.assign(new Error(d.error), { status: r.status }); }
+  return d;
+}
+function apply(d) {
+  st = d; open = d.flag ? 4 : d.stage;
+  if (d.note) { const { place, message, username, password } = d.note; $("#place").textContent = $("#place2").textContent = place; $("#note").textContent = `"${message}"`; $("#cred").textContent = `ผู้ใช้     ${username}\nรหัสผ่าน  ${password}`; $("#d1").hidden = false; }
+  $("#f3").hidden = !d.passwordOk; $("#f4").hidden = !d.pinOk;
+  [d.passwordOk, d.pinOk, d.stage > 2].forEach((ok, i) => $(`[data-l="${i + 1}"]`).className = ok ? "ok" : "");
+  if (d.me) {
+    $("#keymsg").textContent = "";
+    $("#me").textContent = JSON.stringify(d.me, null, 1); $("#appr").hidden = !d.canApprove;
+    $("#checks").replaceChildren(...d.checks.map((c) => { const e = document.createElement("div"); e.className = "lock" + (c.ok ? " ok" : ""); e.innerHTML = "<span></span><div><b></b><small></small></div>"; e.firstChild.textContent = c.ok ? "✓" : "✕"; e.querySelector("b").textContent = NAMES[c.id]; e.querySelector("small").textContent = c.ok ? "ผ่าน" : `ตอนนี้ ${c.now} ต้องเป็น ${c.need}`; return e; }));
+  }
+  if (d.log) { $("#log").replaceChildren(...d.log.map((x) => Object.assign(document.createElement("li"), { textContent: x }))); $("#decide").hidden = false; }
+  if (d.flag) { $("#flag").textContent = d.flag; document.body.classList.add("cured"); }
+}
+function show(n) {
+  stage = n; for (const i of [1, 2, 3, 4]) $("#s" + i).hidden = i !== n;
+  document.querySelectorAll("nav button").forEach((b) => { const s = +b.dataset.s; b.disabled = s > open; b.className = s < open ? "full" : s === open ? "on" : ""; b.setAttribute("aria-current", s === n); });
+  if (still.matches) draw(0);
+}
+function go(n) { show(n); if (mode === "3d") return closePanel(); $("#hud").scrollIntoView(); }
+const reveal = (q, block = "nearest") => { if (mode !== "3d") $(q).scrollIntoView({ block, behavior: still.matches ? "auto" : "smooth" }); };
+// ส่งฟอร์มแล้วแสดงผลใต้ปุ่ม
+function form(id, run) {
+  const f = $(id), b = f.querySelector("button:not([type=button])"), m = f.querySelector(".msg");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); b.disabled = true; m.textContent = ""; m.className = "msg";
+    try { const ok = await run(Object.fromEntries(new FormData(f))); beep(520, 660, 780); m.textContent = ok || ""; m.className = "msg ok"; } catch (err) { m.textContent = err.message; }
+    b.disabled = false;
+  });
+}
+document.querySelectorAll("[data-s],[data-go]").forEach((b) => b.onclick = () => { const n = +(b.dataset.s || b.dataset.go); go(n === 3 && open === 4 ? 4 : n); });
+$("#copy").onclick = async () => { const t = $("#signal").textContent; try { await navigator.clipboard.writeText(t); } catch { getSelection().selectAllChildren($("#signal")); document.execCommand("copy"); } $("#copy").textContent = "คัดลอกแล้ว"; setTimeout(() => $("#copy").textContent = "คัดลอก", 1500); };
+$("#peel").onclick = () => {
+  const m = JSON.parse(unbase64($("#signal").textContent));
+  $("#nums").replaceChildren(...["p", "g", "A", "B"].flatMap((k) => [Object.assign(document.createElement("dt"), { textContent: k }), Object.assign(document.createElement("dd"), { textContent: m[k] })]));
+  $("#inner").textContent = JSON.stringify(m, null, 1); $("#peeled").hidden = false; beep(520, 660, 780); reveal("#peeled");
+};
+form("#t1", async (v) => { const a = findSecret(v.p, v.g, v.A), t = $("#t2").elements; t.a.value = a; t.p.value = v.p; return `เจอแล้ว a = ${a} ส่งไปข้อ 2 ให้แล้ว`; });
+form("#t2", async (v) => { const S = powmod(v.B, v.a, v.p); $("#f1").elements.s.value = S; return `S = ${S} ส่งไปข้อ 3 ให้แล้ว`; });
+form("#f1", async (v) => {
+  const d = await api("POST", "/api/open", { s: v.s }); token = store.token = d.token; apply(d); show(1); reveal("#d1");
+  if (mode === "3d") { world.unlocked(); toast("ประตูรั้วเปิดแล้ว จำชื่อสถานที่กับรหัสผ่านไว้"); } return "เปิดได้แล้ว";
+});
+form("#f2", async (v) => { apply(await api("POST", "/api/password", v)); reveal("#f3"); return "ถูกต้อง"; });
+form("#f3", async (v) => { apply(await api("POST", "/api/pin", v)); reveal("#f4"); return "ถูกต้อง"; });
+form("#f4", async (v) => { apply(await api("POST", "/api/otp", v)); go(3); if (mode === "3d") { world.unlocked(); toast("ประตูห้องแล็บเปิดแล้ว ไปหยิบยาที่ตู้เย็น"); } return "ประตูเปิดแล้ว"; });
+$("#pad").append(...[..."123456789", "ลบ", "0"].map((k) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: k }); b.onclick = () => { const i = $("#f3").elements.pin; i.value = k === "ลบ" ? i.value.slice(0, -1) : (i.value + k).slice(0, 6); beep(700); }; return b; }));
+form("#f5", async (v) => {
+  let body; try { body = JSON.parse(v.json); } catch { beep(180, 140); throw new Error("JSON ไม่ถูกรูปแบบ ต้องเป็น {\"ชื่อช่อง\": \"ค่า\"}"); }
+  const was = st.canApprove, d = await api("PATCH", "/api/me", body); apply(d); if (!was && d.canApprove) reveal("#appr");
+  return !was && d.canApprove ? "ได้ตำแหน่งใหม่! ช่องโหว่: ระบบไม่ได้กันช่อง role" : "บันทึกแล้ว";
+});
+const act = (btn, msg, run) => $(btn).onclick = async () => { const m = $(msg); m.textContent = ""; m.className = "msg"; try { const ok = await run(); beep(520, 660, 780); m.textContent = ok || ""; m.className = "msg ok"; } catch (e) { m.textContent = e.message; } };
+act("#approve", "#apprmsg", async () => { apply(await api("POST", "/api/approve")); return "ระดับเป็น 3 แล้ว! ช่องโหว่: อนุมัติคำขอของตัวเองได้"; });
+form("#f6", async (v) => { apply(await api("POST", "/api/aircraft", v)); return "ใช่ลำนี้"; }); 
+act("#key", "#keymsg", async () => { apply(await api("POST", "/api/key")); if (mode === "3d") openPanel("เฮลิคอปเตอร์", ["#decide"]); else reveal("#decide", "start"); return "ได้กุญแจแล้ว"; });
+act("#fly", "#endmsg", async () => {
+  apply(await api("POST", "/api/takeoff")); show(4);
+  if (mode === "3d") { closePanel(); world.win(); setTimeout(() => mode === "3d" && openPanel("จบภารกิจ", ["#s4"]), 4500); } else { world?.win(true); scrollTo(0, 0); }
+});
+// หมดเวลาแล้วแพ้ เริ่มใหม่ตั้งแต่ต้น
+function boom() { if (!$("#boom").hidden) return; closePanel(true); world?.stop(); beep(110, 80, 60, 45); $("#boom").hidden = false; $("#again").focus(); }
+$("#again").onclick = () => { store.clear(); location.reload(); };
+// นาฬิกา 2 ชั่วโมง และ OTP จากโทรศัพท์
+let otpAt = 0;
+setInterval(async () => {
+  const s = Math.max(0, 7200 - Math.floor((Date.now() - (store.t0 || Date.now())) / 1000)), c = $("#clock"), two = (n) => String(n).padStart(2, "0");
+  if (open < 4) {
+    for (const e of [c, $("#clock3")]) { e.textContent = `${s / 3600 | 0}:${two((s / 60 | 0) % 60)}:${two(s % 60)}`; e.classList.toggle("late", s < 600); }
+    if (!s) return boom();
+  }
+  if (st.stage !== 2 || (!st.pinOk && !st.passwordOk)) return;
+  const slot = Math.floor(Date.now() / 30000);
+  if (slot !== otpAt) { otpAt = slot; try { $("#otp").textContent = (await api("GET", "/api/phone")).otp.replace(/(...)/, "$1 "); } catch { otpAt = 0; } }
+  $("#left").style.width = (30 - Date.now() / 1000 % 30) / .3 + "%";
+}, 1000);
+api("GET", "/api/signal").then((d) => { $("#signal").textContent = d.text; $("#placeholder").hidden = d.confirmed; }).catch(() => { $("#signal").textContent = "โหลดไม่สำเร็จ เซิร์ฟเวอร์ทำงานอยู่ไหม"; });
+// รีเฟรชแล้วเล่นต่อได้ ถ้า server ยังไม่ปิด
+if (token) api("GET", "/api/state").then((d) => { apply(d); show(open); }).catch((e) => { if (e.status === 401) { token = ""; delete store.token; delete store.dose; dose = false; } });
+// ---------- เลือกโหมด: โหมด 3D ยืมแผงโจทย์จากหน้าเว็บมาแสดง จึงใช้ฟอร์มและความคืบหน้าชุดเดียวกัน ----------
+let world = null, borrowed = [], toastTimer = 0;
+const dock = $("#dock");
+function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => e.hidden = true, 5200); }
+function openPanel(name, list) {
+  closePanel(true); $("#dockname").textContent = name;
+  for (const q of list) { const el = $(q), mark = document.createComment(q); el.replaceWith(mark); $("#dockbody").append(el); borrowed.push([mark, el]); }
+  dock.hidden = false; dock.firstElementChild.scrollTop = 0; $("#dockclose").focus();
+}
+function closePanel(silent) { if (dock.hidden) return; for (const [mark, el] of borrowed) mark.replaceWith(el); borrowed = []; dock.hidden = true; if (!silent) world?.closed(); }
+$("#dockclose").onclick = () => closePanel();
+dock.addEventListener("pointerdown", (e) => { if (e.target === dock) closePanel(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !dock.hidden) closePanel(); });
+$("#file").onclick = () => openPanel("แฟ้มหลักฐาน", ["#d1", ...(open < 2 ? ["#sig"] : ["#field2"]), ...(open > 2 ? ["#air"] : [])]);
+document.querySelectorAll(".swap").forEach((b) => b.onclick = () => { closePanel(true); world?.stop(); $("#gatemsg").textContent = ""; $("#gate").hidden = false; $(`[data-mode="${mode}"]`).focus(); });
+document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = async () => {
+  const pick = b.dataset.mode, m = $("#gatemsg");
+  if (pick === "3d" && !world) {
+    m.textContent = "กำลังเตรียมฉาก 3D";
+    try { const { createWorld } = await import("/3d/world.js"); world = createWorld({ state: () => ({ open, pass: !!st.passwordOk, dose, rights: !!st.checks && st.checks[0].ok && st.checks[1].ok }), takeDose: () => { dose = true; store.dose = 1; }, openPanel, isPanelOpen: () => !dock.hidden, toast }); }
+    catch (err) { console.error(err); m.textContent = "เครื่องนี้เปิดฉาก 3D ไม่ได้ เล่นโหมดเว็บแทนได้ โจทย์เหมือนกัน"; return; }
+  }
+  mode = pick; store.t0 ||= Date.now(); m.textContent = ""; $("#gate").hidden = true; const d3 = mode === "3d";
+  document.body.classList.toggle("m3", d3); $("#three").hidden = !d3;
+  if (d3) world.start(); else { fit(); show(stage); scrollTo(0, 0); }
+});
+$('[data-mode="web"]').focus();
+show(open); fit();
+</script>
+</body>
+</html>

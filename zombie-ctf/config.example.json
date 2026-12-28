@@ -1,0 +1,18 @@
+{
+  "confirmed_on_site": false,
+  "dh": {
+    "p": 16777213,
+    "g": 5,
+    "a": 7654321,
+    "b": 2468135
+  },
+  "place": "สถานที่ตัวอย่าง",
+  "pin": "864209",
+  "aircraft": "9876-Z54",
+  "account": {
+    "username": "demo.backup",
+    "password": "ChangeMe#2027"
+  },
+  "flag": "FLAG{EXAMPLE_ONLY}",
+  "secret_words": []
+}
