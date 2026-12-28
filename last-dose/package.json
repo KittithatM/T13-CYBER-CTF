@@ -1,0 +1,14 @@
+{
+  "name": "last-dose",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "โดสสุดท้าย: CTF 3 ด่าน: Cryptography, Entity Authentication, Authorization",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "clues": "node set-clues.js",
+    "answers": "node show-answers.js",
+    "test": "node --test tests/game.test.js"
+  }
+}

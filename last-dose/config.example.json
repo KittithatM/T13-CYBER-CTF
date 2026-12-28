@@ -1,0 +1,28 @@
+{
+  "time_limit_minutes": 120,
+  "place_name": "หมุดหลักฐานริมอ่างสุระ 2",
+  "pin_clue": {
+    "is_placeholder": true,
+    "value": "418306",
+    "how_to_read": "หาเลข 2 หลัก 3 ชุด จากป้ายและจำนวนแถบบนราวกั้นแดงขาว แล้วเขียนต่อกัน"
+  },
+  "door_number": 973158,
+  "aircraft_clue": {
+    "is_placeholder": true,
+    "value": "1234-A56",
+    "how_to_read": "เลขใต้ชื่อรุ่นที่หางเครื่อง ตามด้วยขีด แล้วตัวอักษรกับเลขบนฝาวงกลมอีกด้าน"
+  },
+  "crypto": {
+    "p": 71400023,
+    "g": 5,
+    "kanin_private": 40000003,
+    "medic_private": 20000005,
+    "salt": "00112233445566778899aabbccddeeff"
+  },
+  "account": {
+    "username": "example.user",
+    "password": "example-password",
+    "totp_seed": "JBSWY3DPEHPK3PXP"
+  },
+  "flag": "CURE{example_flag}"
+}
