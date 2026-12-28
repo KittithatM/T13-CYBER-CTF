@@ -21,8 +21,7 @@
   },
   "account": {
     "username": "example.user",
-    "password": "example-password",
-    "totp_seed": "JBSWY3DPEHPK3PXP"
+    "password": "example-password"
   },
   "flag": "CURE{example_flag}"
 }

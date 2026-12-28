@@ -149,18 +149,20 @@ ${graffiti("เลขของเขาสั้นเกินไป", "right:0
 ${graffiti("ได้ยินไหม", "right:6%;bottom:90px;--r:6deg")}`);
 }
 
-export function gate(c, { step, doorNumber }) {
+const FACTORS = [["รหัสผ่าน", "สิ่งที่รู้"], ["PIN", "สิ่งที่รู้"], ["OTP", "สิ่งที่มี"]];
+
+export function gate(c, { step, doorNumber, enroll }) {
   const digits = (name, label) => html`<label>${label}<input name="${name}" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" class="mono big" data-keypad required></label>`;
   const form = [
     html`<label>ชื่อผู้ใช้<input name="username" autocomplete="off" spellcheck="false" autocapitalize="none" class="mono" required></label>
     <label>รหัสผ่าน<input name="password" type="password" autocomplete="off" class="mono" required></label>`,
     html`<p>PIN = เลขบนประตู ลบด้วยเลข 6 หลักจากสถานที่ในจดหมาย</p>${digits("pin", "PIN 6 หลัก")}`,
-    digits("otp", "OTP 6 หลักจากโทรศัพท์"),
+    digits("otp", "OTP 6 หลักจากแอปบนมือถือ"),
   ][step];
   return layout(c, { title: "เข้าห้องแล็บ", scripts: ["gate"] }, html`
 <section class="title">
   <h1>เข้าห้องแล็บ</h1>
-  <p class="lead">ยาอยู่หลังประตูบานนี้ มันต้องการหลักฐานสามอย่างว่าคุณคือ ดร.คณิน</p>
+  <p class="lead">ยาอยู่หลังประตูบานนี้ รู้รหัสอย่างเดียวเข้าไม่ได้ ต้องมีโทรศัพท์ที่ผูกไว้ด้วย</p>
 </section>
 <div class="cols gate" id="gate" data-step="${step}">
 <section class="doorway">
@@ -172,7 +174,7 @@ export function gate(c, { step, doorNumber }) {
   <div class="beacon"></div>
 </section>
 <section class="panel">
-  <ol class="factors">${["รหัสผ่าน", "PIN", "OTP"].map((name, n) => html`<li class="${step > n ? "done" : step === n ? "now" : ""}">${name}</li>`)}</ol>
+  <ol class="factors">${FACTORS.map(([name, kind], n) => html`<li class="${step > n ? "done" : step === n ? "now" : ""}">${name}<small>${kind}</small></li>`)}</ol>
   ${step < 3 ? html`<form method="post" action="/gate">${form}<button>ยืนยัน</button></form><p class="fine">ผิดครบ 5 ครั้ง ล็อก 5 นาที</p>`
     : html`<p class="found">${story.DOSE_FOUND}</p>
   <p class="alert-line">${story.DOOR_ALERT}</p>
@@ -180,10 +182,20 @@ export function gate(c, { step, doorNumber }) {
   <p><a class="button" href="/helipad">ถือยาไปที่ลานจอด</a></p>`}
 </section>
 </div>
-${step > 0 && step < 3 && html`<section class="phone-row">
+${enroll && html`<section class="enroll">
+  <div class="qr">${new Raw(enroll.svg)}</div>
+  <div>
+    <h2>ผูกมือถือของคุณ</h2>
+    <p>เปิดแอป Authenticator เช่น Google Authenticator แล้วสแกน QR นี้ จากนั้นกรอกเลข 6 หลักที่แอปแสดง</p>
+    <p>เปิดเกมบนมือถืออยู่ <a href="${enroll.uri}">กดเพิ่มลงแอปได้เลย</a> หรือกรอกคีย์นี้เอง</p>
+    <p class="mono seed">${enroll.seed.match(/.{4}/g).join(" ")}</p>
+  </div>
+</section>
+<details class="spare"><summary>ไม่มีแอป ใช้โทรศัพท์ของ ดร.คณิน แทน</summary>
+<div class="phone-row">
   <div class="phone" id="phone"><small>โทรศัพท์ของ ดร.คณิน</small><strong class="mono" id="otp">------</strong><div class="life"><i id="life"></i></div><small id="left"></small></div>
   <p class="lead">รหัสบนโทรศัพท์เปลี่ยนทุก 30 วินาที</p>
-</section>`}
+</div></details>`}
 ${hints(c, 2)}
 ${graffiti("อย่าทำเสียงดัง", "right:4%;top:16px;--r:-7deg")}`);
 }

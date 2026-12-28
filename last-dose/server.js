@@ -1,5 +1,5 @@
 // โดสสุดท้าย (The Last Dose): เว็บเซิร์ฟเวอร์ของ CTF (เปิดด้วย run.bat หรือ node server.js)
-// ใช้เฉพาะโมดูลที่มากับ Node.js ไม่ต้อง npm install
+// ใช้โมดูลที่มากับ Node.js และตัวสร้าง QR ใน lib/vendor ไม่ต้อง npm install
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -81,6 +81,7 @@ const PAGE_OF = ["/", "/signal", "/gate", "/helipad"];
 export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now = () => Math.floor(Date.now() / 1000) } = {}) {
   const intercept = game.buildIntercept(cfg);
   const doorLock = new game.Lockout(), padLock = new game.Lockout();
+  const usedOtp = new Map();   // ทีม -> ช่วงเวลาของ OTP ล่าสุดที่ใช้ไปแล้ว
   const assets = loadAssets();
   const photo = [...assets.keys()].find(k => /^\/static\/photos\/helicopter\.(jpg|png|webp)$/.test(k));
   const limit = cfg.time_limit_minutes * 60;
@@ -95,6 +96,14 @@ export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now 
   const clear = s => { for (const k of Object.keys(s)) delete s[k]; };
   const expired = s => s.started !== undefined && s.finished === undefined && now() - s.started >= limit;
   const say = (s, text, kind = "bad") => { s.flash = { text, kind }; };
+  const seedOf = s => game.teamSeed(secret, s.id);
+  /** OTP แต่ละรหัสใช้ได้ครั้งเดียว จำไว้ที่เซิร์ฟเวอร์เพราะผู้เล่นย้อนคุกกี้เก่ากลับมาใช้ได้ */
+  const acceptOtp = (s, code) => {
+    const at = game.matchTotp(seedOf(s), String(code ?? "").replace(/\s/g, ""), now());
+    if (at === null || at <= (usedOtp.get(s.id) ?? -1)) return false;
+    usedOtp.set(s.id, at);
+    return true;
+  };
   const me = s => ({ username: cfg.account.username, ...s.profile });
 
   /** ข้อมูลที่ทุกหน้าใช้ร่วมกัน */
@@ -117,7 +126,7 @@ export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now 
     "POST /start": {
       run: ({ s, form }) => {
         clear(s);
-        Object.assign(s, { team: form.team?.trim().slice(0, 40) || "ทีมนิรนาม", started: now(), stage: 1 });
+        Object.assign(s, { id: randomBytes(9).toString("base64url"), team: form.team?.trim().slice(0, 40) || "ทีมนิรนาม", started: now(), stage: 1 });
         return redirect("/signal");
       },
     },
@@ -153,7 +162,9 @@ export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now 
     // ----- ด่าน 2: เข้าห้องแล็บ (คนที่ถอดด้วยเครื่องมือนอกเว็บเข้ามาได้เลย เพราะรหัสผ่านอยู่ในจดหมาย) -----
     "GET /gate": {
       need: 1,
-      run: ({ s }) => page(views.gate(common(s, "/gate"), { step: s.mfa ?? 0, doorNumber: cfg.door_number })),
+      run: ({ s }) => page(views.gate(common(s, "/gate"), { step: s.mfa ?? 0, doorNumber: cfg.door_number,
+        // QR ให้เห็นหลังผ่านรหัสผ่านและ PIN แล้วเท่านั้น คนที่รู้แค่รหัสผ่านจึงผูกมือถือตัวเองไม่ได้
+        enroll: s.mfa === 2 && game.enrollment(seedOf(s), `${cfg.account.username}-${s.id.slice(0, 4)}`) })),
     },
     "POST /gate": {
       need: 1,
@@ -168,7 +179,7 @@ export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now 
         const [ok, wrong] = [
           () => [same(form.username, cfg.account.username) & same(form.password, cfg.account.password), "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"],
           () => [same(form.pin, game.labPin(cfg)), "PIN ไม่ถูกต้อง"],
-          () => [same(form.otp, game.totp(cfg.account.totp_seed, now())), "OTP ไม่ถูกต้องหรือหมดเวลาแล้ว"],
+          () => [acceptOtp(s, form.otp), "OTP ไม่ถูกต้อง หมดเวลา หรือใช้ไปแล้ว"],
         ][step]();
         if (!ok) {
           const left = doorLock.fail(ip);
@@ -184,11 +195,11 @@ export function createApp(cfg, { secret = loadSecret(), trustProxy = false, now 
         return redirect("/gate");
       },
     },
-    // โทรศัพท์ของ ดร.คณิน: หยิบได้หลังเข้าระบบด้วยรหัสผ่านแล้ว
+    // โทรศัพท์ของ ดร.คณิน: ทางสำรองถ้าไม่มีแอป ใช้ seed เดียวกับ QR
     "GET /phone": {
       need: 1,
-      run: ({ s }) => (s.mfa >= 1
-        ? json({ code: game.totp(cfg.account.totp_seed, now()), left: 30 - now() % 30 })
+      run: ({ s }) => (s.mfa === 2
+        ? json({ code: game.totp(seedOf(s), now()), left: 30 - now() % 30 })
         : refuse("ยังหยิบโทรศัพท์ไม่ได้")),
     },
 

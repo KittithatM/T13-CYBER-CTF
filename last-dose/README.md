@@ -7,7 +7,7 @@ CTF ธีมซอมบี้ 3 ด่านต่อเนื่อง สำ
 | ด่าน | วิธีการ | สิ่งที่ใช้ | เบาะแสภาคสนาม |
 |---|---|---|---|
 | 1 ถอดรหัส | Cryptography | Base64, Diffie-Hellman, PBKDF2-SHA256, AES-256-GCM | ไม่ใช้ แต่คำตอบบอกว่าต้องไปที่ไหน |
-| 2 เข้าห้องแล็บ | Entity Authentication | Password, PIN, TOTP (รวมเป็น MFA) | **หมุดหลักฐานริมน้ำ** |
+| 2 เข้าห้องแล็บ | Entity Authentication | Password, PIN, TOTP ผ่านแอป Authenticator (รวมเป็น MFA) | **หมุดหลักฐานริมน้ำ** |
 | 3 เอาเครื่องขึ้น | Authorization | RBAC, MLS, ABAC | **เฮลิคอปเตอร์** |
 
 ## เปิดเกมบน Windows
@@ -16,7 +16,7 @@ CTF ธีมซอมบี้ 3 ด่านต่อเนื่อง สำ
 2. แตกไฟล์ zip ออกมาก่อน แล้วดับเบิลคลิก `run.bat`
 3. เบราว์เซอร์จะเปิด http://127.0.0.1:5027 ให้เอง ถ้าหน้าเว็บยังไม่ขึ้นให้กดรีเฟรช
 
-ไม่ใช้ไลบรารีภายนอก จึงไม่ต้อง `npm install` และเล่นออฟไลน์ได้
+ทุกอย่างอยู่ในโฟลเดอร์นี้แล้ว จึงไม่ต้อง `npm install` และเล่นออฟไลน์ได้
 
 - ให้เครื่องอื่นในวง Wi-Fi เดียวกันเข้าเล่น: `run_lan.bat` (กดอนุญาตถ้า Windows Firewall ถาม)
 - macOS / Linux: `./run.sh`
@@ -61,6 +61,7 @@ node solution/solve.js 418306 1234-A56
 server.js             เว็บเซิร์ฟเวอร์ เส้นทาง และ API
 lib/game.js           คริปโต, OTP, กฎสิทธิ์
 lib/story.js          เนื้อเรื่องและคำใบ้
+lib/vendor/           ตัวสร้าง QR (qrcode-generator, MIT)
 lib/views.js          หน้าเว็บ
 public/               ฝั่งเบราว์เซอร์: ฉากซอมบี้ เสียง และกิมมิกแต่ละด่าน
 config.json           คำตอบจริง (ไม่ขึ้น GitHub)

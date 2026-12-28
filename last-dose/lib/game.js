@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { kaninLetter } from "./story.js";
+import qrcode from "./vendor/qrcode.mjs";
 
 const at = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
 export const CONFIG_PATH = process.env.CTF_CONFIG || at("config.json");
@@ -91,6 +92,28 @@ export function totp(seed, unixTime, step = 30, digits = 6) {
   const mac = createHmac("sha1", base32Decode(seed)).update(counter).digest();
   const number = mac.readUInt32BE(mac.at(-1) & 0x0f) & 0x7fffffff;
   return String(number % 10 ** digits).padStart(digits, "0");
+}
+
+export const base32Encode = bytes =>
+  [...bytes].map(b => b.toString(2).padStart(8, "0")).join("").match(/.{1,5}/g)
+    .map(bits => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[parseInt(bits.padEnd(5, "0"), 2)]).join("");
+
+/** seed ของแต่ละทีม คำนวณจากกุญแจลับของเซิร์ฟเวอร์ จึงไม่ต้องเก็บไว้ในคุกกี้ */
+export const teamSeed = (secret, id) => base32Encode(createHmac("sha256", secret).update(`totp:${id}`).digest().subarray(0, 20));
+
+/** คืนเลขช่วงเวลาที่รหัสตรง (ช่วงนี้ หรือช่วงก่อนและหลังเผื่อนาฬิกามือถือไม่ตรง) หรือ null ถ้าไม่ตรง */
+export function matchTotp(seed, code, unixTime, step = 30) {
+  const current = Math.floor(unixTime / step);
+  return [current, current - 1, current + 1].find(n => totp(seed, n * step, step) === code) ?? null;
+}
+
+/** ลิงก์มาตรฐานที่แอป Authenticator อ่านได้ ทั้งแบบกดและแบบสแกน */
+export function enrollment(seed, account) {
+  const uri = `otpauth://totp/The%20Last%20Dose:${encodeURIComponent(account)}?secret=${seed}&issuer=The%20Last%20Dose`;
+  const qr = qrcode(0, "M");
+  qr.addData(uri);
+  qr.make();
+  return { seed, uri, svg: qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: "QR สำหรับแอป Authenticator" }) };
 }
 
 /** ผิดครบ max ครั้ง ล็อก lockMs กันการไล่เดา */

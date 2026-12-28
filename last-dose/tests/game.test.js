@@ -37,7 +37,8 @@ async function player() {
     },
     get cookie() { return cookie; },
     set cookie(v) { cookie = v; },
-    otp: (shift = 0) => game.totp(account.totp_seed, clock.now + shift),
+    seed: () => game.teamSeed("test", JSON.parse(Buffer.from(cookie.split("=")[1].split(".")[0], "base64url")).id),
+    otp: (shift = 0) => game.totp(p.seed(), clock.now + shift),
   };
   p.start = () => p.form("/start", { team: "t" });
   p.login = () => p.form("/gate", { username: account.username, password: account.password });
@@ -99,7 +100,7 @@ test("คำตอบไม่หลุดไปถึงผู้เล่น",
   for (const f of readdirSync(new URL("../public/", import.meta.url)).filter(f => /\.(js|css)$/.test(f)))
     seen += readFileSync(new URL(`../public/${f}`, import.meta.url), "utf8");
   seen += Buffer.from(p.cookie.split("=")[1].split(".")[0], "base64url");
-  for (const secret of [PIN_CLUE, PIN, AIRCRAFT, account.password, account.totp_seed, cfg.flag, cfg.place_name, String(cfg.crypto.kanin_private)])
+  for (const secret of [PIN_CLUE, PIN, AIRCRAFT, account.password, p.seed(), cfg.flag, cfg.place_name, String(cfg.crypto.kanin_private)])
     assert.ok(!seen.includes(secret), secret);
   for (const path of ["/config.json", "/static/../config.json", "/static/%2e%2e/config.json", "/static/..%2fconfig.json", "/solution/solve.js"])
     assert.equal((await p.get(path)).status, 404, path);
@@ -111,9 +112,40 @@ test("ด่าน 2: OTP หมดอายุใช้ไม่ได้", asy
   await p.login();
   await p.form("/gate", { pin: PIN });
   const old = JSON.parse((await p.get("/phone")).text).code;
-  p.clock.now += 30;
+  p.clock.now += 60;
   await p.form("/gate", { otp: old });
   assert.equal((await p.get("/helipad")).status, 303);
+  await p.form("/gate", { otp: p.otp() });
+  assert.equal((await p.get("/helipad")).status, 200);
+});
+
+test("ด่าน 2: QR ให้หลังผ่านรหัสผ่านและ PIN และรหัสจาก QR ใช้ผ่านประตูได้", async () => {
+  const p = await player(), q = await player();
+  await p.start();
+  await p.login();
+  assert.doesNotMatch((await p.get("/gate")).text, /otpauth:/, "มีแค่รหัสผ่าน ผูกมือถือไม่ได้");
+  assert.equal((await p.get("/phone")).status, 403);
+  await p.form("/gate", { pin: PIN });
+  const { text } = await p.get("/gate");
+  assert.match(text, /<svg/);
+  const seed = /otpauth:[^"]*secret=([A-Z2-7]{32})&amp;issuer/.exec(text)[1];
+  await q.start();
+  assert.notEqual(seed, q.seed(), "แต่ละทีมได้ seed ของตัวเอง");
+  await p.form("/gate", { otp: game.totp(seed, p.clock.now - 30) });
+  assert.equal((await p.get("/helipad")).status, 200, "นาฬิกามือถือช้า 30 วินาทียังใช้ได้");
+});
+
+test("ด่าน 2: OTP เดิมใช้ซ้ำไม่ได้ แม้ย้อนคุกกี้กลับ", async () => {
+  const p = await player();
+  await p.start();
+  await p.login();
+  await p.form("/gate", { pin: PIN });
+  const before = p.cookie, otp = p.otp();
+  await p.form("/gate", { otp });
+  p.cookie = before;
+  await p.form("/gate", { otp });
+  assert.equal((await p.get("/helipad")).status, 303);
+  p.clock.now += 30;
   await p.form("/gate", { otp: p.otp() });
   assert.equal((await p.get("/helipad")).status, 200);
 });

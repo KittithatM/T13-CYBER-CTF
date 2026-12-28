@@ -15,7 +15,7 @@ console.log(`
   เลขบนประตู       ${cfg.door_number}
   เลขจากหมุด       ${cfg.pin_clue.value}${cfg.pin_clue.is_placeholder ? "  (ค่าสมมติ)" : ""}
   PIN              ${cfg.door_number} - ${cfg.pin_clue.value} = ${game.labPin(cfg)}
-  OTP              อ่านจากโทรศัพท์บนหน้าเว็บ
+  OTP              สแกน QR บนหน้าเว็บด้วยแอป Authenticator
 
 ด่าน 3: เอาเครื่องขึ้น
   PATCH /api/me                  {"role": "flight_officer"}
