@@ -12,6 +12,7 @@ header{position:relative;height:clamp(88px,14vh,120px);overflow:hidden;backgroun
 header::after{content:"";position:absolute;inset:0;background:linear-gradient(#24475a,#d98f6d 60%,#ffdda6 84%);opacity:0;transition:opacity 3s}.cured header::after{opacity:1}
 #horde{position:absolute;left:0;bottom:0;width:180%;height:180%;transform:scale(.5556);transform-origin:0 100%;z-index:1}
 header>div{position:relative;z-index:2;padding:12px 28px}h1{margin:0;font-size:34px;line-height:1.2}header p{margin:0;font-size:16px;text-shadow:0 1px 6px #1b0f10}
+#team{max-width:min(70vw,900px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header a{position:absolute;z-index:3;right:20px;top:16px}
 button,header a{font:inherit;font-size:15px;font-weight:600;background:#33201c;color:var(--bone);border:0;border-radius:4px;padding:6px 13px;cursor:pointer;text-decoration:none}button:hover,header a:hover{background:#4a2f29}
 :focus-visible{outline:3px solid var(--glow);outline-offset:2px}
@@ -39,7 +40,7 @@ button,header a{font:inherit;font-size:15px;font-weight:600;background:#33201c;c
 <div class="fiction">เหตุการณ์สมมติเพื่อการเรียนวิชา Cyber Security</div>
 <div><div class="warn" id="placeholder" hidden>PIN และรหัสเครื่องยังไม่ได้ยืนยันหน้างาน</div></div>
 <header><canvas id="horde" aria-hidden="true"></canvas><a href="/">เปลี่ยนโหมด</a>
-  <div><h1>โดสสุดท้าย</h1><p>มทส. ถูกปิดตาย เอายาขึ้นเครื่องให้ทันใน 2 ชั่วโมง</p></div></header>
+  <div><h1>โดสสุดท้าย</h1><p id="team">มทส. ถูกปิดตาย เอายาขึ้นเครื่องให้ทันใน 2 ชั่วโมง</p></div></header>
 <div id="bar"><ol aria-label="ด่าน"><li>1. ถอดรหัส</li><li>2. เข้าห้องแล็บ</li><li>3. เอาเครื่องขึ้น</li></ol><span id="clock" title="เวลาที่เหลือ">2:00:00</span><button id="snd">ปิดเสียง</button></div>
 <main id="term"><div id="out" class="text" aria-live="polite"></div>
   <form id="ask" autocomplete="off"><label for="in" id="ps1"></label><input id="in" spellcheck="false" autocapitalize="off" autocomplete="off"></form></main>
@@ -79,15 +80,18 @@ function apply(d) {
 
 // ---------- ขั้นที่กำลังทำ: ใช้เลือกปุ่มและคำใบ้ ----------
 const ok = (id) => st.checks?.find((c) => c.id === id)?.ok;
-const step = () => open === 4 ? "end" : open === 1 ? "open" : open === 2 ? (!st.passwordOk ? "login" : !st.pinOk ? "pin" : "otp") : st.log ? "fly" : !ok("role") ? "role" : !ok("clearance") ? "approve" : !ok("aircraft") ? "aircraft" : "key";
+const ready = () => st.accounts?.find((u) => u.role === "flight_approver");
+const step = () => open === 4 ? "end" : open === 1 ? "open" : open === 2 ? (!st.passwordOk ? "login" : !st.pinOk ? "pin" : "otp") : st.log ? "fly" : !ok("role") ? (st.me.role === "pilot" ? (!st.accounts.length ? "mkuser" : !ready() ? "grant" : "back") : ready() ? "back" : "pilot") : !ok("clearance") ? (st.assistantOn ? "back" : "approve") : !ok("aircraft") ? "aircraft" : "key";
 const HINT = {
   open: ["มีแต่ A-Z a-z 0-9 + / แบบนี้คือ Base64 พิมพ์ base64 -d signal.txt", "ชั้นในล็อกด้วยเลข S หา a ที่ g^a mod p = A แล้ว S = B^a mod p", "พิมพ์ crack p g A จะได้ a แล้วพิมพ์ modpow B a p จะได้ S (แทนด้วยเลขจริง)"],
-  login: ["ชื่อและรหัสผ่านอยู่ใน cat note.txt"], pin: ["ต้องไปดูของจริง วิธีหาอยู่ใน cat map.txt"], otp: ["พิมพ์ phone แล้วรีบใส่ก่อนหมดเวลา"],
-  role: ["พิมพ์ id แล้วดูว่าคุณมีข้อมูลอะไรบ้าง", "ระบบให้แก้ nickname ลองแก้ช่อง role ดู: set role=ตำแหน่งที่ต้องใช้"], approve: ["ตำแหน่งใหม่อนุมัติคำขอได้ แม้เป็นคำขอของตัวเอง"],
+  login: ["ชื่อและรหัสผ่านอยู่ใน cat note.txt"], pin: ["ต้องไปดูของจริง วิธีหาอยู่ใน cat map.txt", "ข้อ 4 คือลบเลขธรรมดา ใช้เครื่องคิดเลขได้ ถ้าได้ไม่ครบ 6 หลักให้เติม 0 ข้างหน้า"], otp: ["พิมพ์ phone แล้วรีบใส่ก่อนหมดเวลา"],
+  pilot: ["พิมพ์ perms ดูว่าใครแก้บัญชีและสิทธิ์ได้ (w)", "ต้องเข้าเป็นคนนั้นก่อน: su - ชื่อบัญชี", "ถ้าเจอข้อความที่ถูกเลื่อนตัวอักษร ถอดด้วย rot จำนวน ข้อความ"],
+  mkuser: ["นักบินสร้างบัญชีได้ พิมพ์ useradd ชื่อ"], grant: ["บัญชีใหม่ยังไม่มีสิทธิ์ พิมพ์ usermod -aG flight_approver ชื่อ"],
+  back: ["ออกจากบัญชีเก่าให้หมดด้วย logout แล้ว su - บัญชีที่ทีมสร้าง"], approve: ["พิมพ์ approve ตำแหน่งนี้อนุมัติคำขอได้ แม้เป็นคำขอของตัวเอง"],
   aircraft: ["ต้องไปดูเครื่องจริง วิธีหาอยู่ใน cat heli.jpg"], key: ["ผ่านครบแล้ว พิมพ์ key"], fly: ["พิมพ์ fly"], end: ["จบแล้ว"],
 };
-const NEXT = { open: ["base64 -d signal.txt", "crack ", "modpow ", "open "], login: ["cat note.txt", "login "], pin: ["cat map.txt", "pin "], otp: ["phone", "otp "], role: ["id", "set "], approve: ["approve"], aircraft: ["cat heli.jpg", "aircraft "], key: ["key"], fly: ["fly"], end: ["cat flag.txt"] };
-const LABEL = { "crack ": "crack p g A", "modpow ": "modpow B a p", "open ": "open เลข-S", "login ": "login ชื่อ", "pin ": "pin เลข-6-หลัก", "otp ": "otp เลข-6-หลัก", "set ": "set ช่อง=ค่า", "aircraft ": "aircraft รหัส" };
+const NEXT = { open: ["base64 -d signal.txt", "crack ", "modpow ", "open "], login: ["cat note.txt", "login "], pin: ["cat map.txt", "cat site.jpg", "pin "], otp: ["phone", "otp "], pilot: ["id", "perms", "su - "], mkuser: ["useradd ", "perms"], grant: ["usermod -aG flight_approver ", "perms"], back: ["logout", "su - ", "id"], approve: ["approve"], aircraft: ["cat heli.jpg", "aircraft "], key: ["key"], fly: ["fly"], end: ["cat flag.txt"] };
+const LABEL = { "crack ": "crack p g A", "modpow ": "modpow B a p", "open ": "open เลข-S", "login ": "login ชื่อ", "pin ": "pin เลข-6-หลัก", "otp ": "otp เลข-6-หลัก", "su - ": "su - ชื่อบัญชี", "useradd ": "useradd ชื่อ", "usermod -aG flight_approver ": "usermod ให้สิทธิ์", "aircraft ": "aircraft รหัส" };
 function chips() {
   $("#files").replaceChildren(path() + ":", ...entries(cwd).map(entry));
   const home = "stage" + Math.min(open, 3), here = cwd.startsWith(home), go = "cd ~/" + Object.keys(DIRS).find((d) => d.startsWith(home));
@@ -97,11 +101,13 @@ function chips() {
 
 // ---------- ไฟล์: มีให้เห็นเฉพาะที่ปลดล็อกแล้ว ----------
 const DIRS = { stage1_crypto: 1, stage2_auth: 2, stage3_flight: 3 };
-const PLACE = { "briefing.txt": "stage1_crypto", "signal.txt": "stage1_crypto", "clip.txt": "stage1_crypto", "dh_handshake.log": "stage1_crypto", "note.txt": "stage2_auth", "door.conf": "stage2_auth", "map.txt": "stage2_auth", "profile.json": "stage3_flight", "policy.conf": "stage3_flight", "heli.jpg": "stage3_flight", "log.txt": "stage3_flight", "flag.txt": "stage3_flight" };
+const PLACE = { "briefing.txt": "stage1_crypto", "signal.txt": "stage1_crypto", "clip.txt": "stage1_crypto", "dh_handshake.log": "stage1_crypto", "note.txt": "stage2_auth", "door.conf": "stage2_auth", "map.txt": "stage2_auth", "site.jpg": "stage2_auth", "diary.txt": "stage3_flight", "profile.json": "stage3_flight", "policy.conf": "stage3_flight", "heli.jpg": "stage3_flight", "log.txt": "stage3_flight", "flag.txt": "stage3_flight" };
 let cwd = store.cwd ?? "stage1_crypto"; // "" คือ ~
 const path = (d = cwd) => "~" + (d && "/" + d), locked = (d) => open < DIRS[d];
 const entries = (d) => d ? Object.keys(files()).filter((n) => PLACE[n] === d) : Object.keys(DIRS);
-function ps1() { const mk = (t, x, c = "") => Object.assign(document.createElement(t), { textContent: x, className: c }); return [mk("b", "team@sut-quarantine"), mk("span", ":", "c"), mk("i", path()), mk("span", "$")]; }
+// ชื่อบัญชีที่ใช้อยู่: ยังไม่ login = team, login ด่าน 2 = บัญชีผู้ช่วย, ด่าน 3 = บัญชีล่าสุดที่ su
+const user = () => st.me?.username || (st.passwordOk ? st.note.username : "team");
+function ps1() { const mk = (t, x, c = "") => Object.assign(document.createElement(t), { textContent: x, className: c }); return [mk("b", user() + "@sut-quarantine"), mk("span", ":", "c"), mk("i", path()), mk("span", "$")]; }
 function moveTo(d) { cwd = store.cwd = d; $("#ps1").replaceChildren(...ps1()); }
 // แปลงที่อยู่แบบ ~ . .. / เป็น {dir, file} ถ้าไม่มีจริงได้ null
 function resolve(p) {
@@ -121,11 +127,12 @@ const files = () => ({
   ...((store.peeled || open > 1) && signal && { "dh_handshake.log": () => { const m = JSON.parse(unbase64(signal)); dhTable(m); } }),
   ...(st.note && { "door.conf": () => { say("ประตูห้องแล็บต้องใช้ครบ 3 อย่าง"); rows([["login", "รหัสผ่าน (สิ่งที่รู้)"], ["pin", "เลขจากสถานที่จริง"], ["otp", "เลขจากมือถือ (สิ่งที่มี)"]]); } }),
   ...(st.note && { "note.txt": () => { say(st.note.place, "big"); say(`"${st.note.message}"`); rows([["ผู้ใช้", st.note.username], ["รหัสผ่าน", st.note.password]]); } }),
-  ...(st.passwordOk && { "map.txt": () => say(`ไปที่ ${st.note.place} หาหมุดในกรงแดงขาว\nต่อเลข 3 ชุด ชุดละ 2 หลัก\n 1. เลขท้ายของรหัสหมุด\n 2. จำนวนแถบแดงบนราวทั้ง 4 ด้าน\n 3. เลขท้ายของปีบนป้าย\nดูจากนอกกรง ห้ามปีนหรือจับ`, "map") }),
-  ...(st.checks && { "profile.json": () => say(JSON.stringify(st.me, null, 2)), "policy.conf": () => { say("# ขึ้นเครื่องได้เมื่อผ่านครบ 3 ข้อ", "raw"); rows(st.checks.map((c) => [c.id, c.need])); } }),
-  ...(st.stage > 2 && { "heli.jpg": () => { const i = new Image(); i.alt = "เฮลิคอปเตอร์สีแดงขาวจอดอยู่ในสนามหญ้า"; i.onload = bottom; i.src = "/photo.jpg"; out.append(i); say("ไปดูเครื่องลำนี้ แล้วต่อรหัสแบบ 0000-X00\n 1. เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง\n 2. ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน\nดูจากพื้น ห้ามปีนหรือเปิดฝา", "map"); } }),
+  ...(st.passwordOk && { "site.jpg": () => { photo("/site.jpg", "คนยืนพิงกรงราวแดงขาว ข้างพุ่มไม้ตัดแต่งและโต๊ะหิน"); say("หากรงแดงขาวตรงนี้ แล้วทำตาม map.txt", "tip"); }, "map.txt": () => say(`ไปที่ ${st.note.place} หาหมุดในกรงแดงขาว\nต่อเลข 3 ชุด ชุดละ 2 หลัก\n 1. เลขท้ายของรหัสหมุด\n 2. จำนวนแถบแดงบนราวทั้ง 4 ด้าน\n 3. ปีบนป้าย: เลขตัวแรก x 2 ต่อด้วยเลขตัวสุดท้าย - 2\n 4. PIN = ${st.lockNo} - เลข 6 หลักที่ได้\nดูจากนอกกรง ห้ามปีนหรือจับ`, "map") }),
+  ...(st.diary && { "diary.txt": () => say(st.diary) }), ...(st.checks && { "profile.json": () => say(JSON.stringify(st.me, null, 2)), "policy.conf": () => { say("# ขึ้นเครื่องได้เมื่อผ่านครบ 3 ข้อ", "raw"); rows(st.checks.map((c) => [c.id, c.need])); } }),
+  ...(st.stage > 2 && { "heli.jpg": () => { photo("/photo.jpg", "คนยืนข้างเฮลิคอปเตอร์สีแดงขาวที่จอดอยู่ในสนามหญ้า"); say("ไปดูเครื่องลำนี้ แล้วต่อรหัสแบบ 0000-X00\n 1. เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง\n 2. ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน\nดูจากพื้น ห้ามปีนหรือเปิดฝา", "map"); } }),
   ...(st.log && { "log.txt": () => say(st.log.join("\n")) }), ...(st.flag && { "flag.txt": () => say(st.flag, "ok big") }),
 });
+function photo(src, alt) { const i = new Image(); i.alt = alt; i.onload = bottom; i.src = src; out.append(i); }
 function copyable(text) { const b = document.createElement("button"); b.type = "button"; b.textContent = "คัดลอก"; b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "คัดลอกแล้ว"; } catch { b.textContent = "คัดลอกไม่ได้ ลากเลือกข้อความแทน"; } }; out.append(b); bottom(); }
 // กดชื่อไฟล์แล้วพิมพ์ cat ให้ในจอเลย (ตอนกำลังถามรหัสผ่าน ปุ่มจะไม่ทำงาน)
 function press(c) { if (!asking) run(c); if (asking || matchMedia("(pointer:fine)").matches) input.focus(); }
@@ -133,8 +140,27 @@ function entry(n) { const b = document.createElement("button"), d = Object.hasOw
 const need = (n) => { if (open < n) throw new Error(`ยังใช้ไม่ได้ ต้องผ่านด่าน ${n - 1} ก่อน`); };
 const arg = (v, how) => { if (!v) throw new Error("ใส่ให้ครบ เช่น " + how); return v; };
 
+// OTP นับถอยหลังสด หมดเวลาแล้วเปลี่ยนเลขให้เอง นับเฉพาะอันล่าสุด
+let otpTimer = 0;
+async function showOtp() {
+  clearInterval(otpTimer);
+  let d = await api("GET", "/api/phone"), end = Date.now() + d.left * 1000, loading = false;
+  const code = say("", "ok big"), left = say("", "raw"), mine = {}; showOtp.now = mine; left.setAttribute("aria-live", "off");
+  const paint = () => { const n = Math.max(0, Math.ceil((end - Date.now()) / 1000)), k = Math.min(15, Math.ceil(n / 2)); code.textContent = d.otp.replace(/(...)/, "$1 "); left.textContent = `[${"#".repeat(k)}${"-".repeat(15 - k)}] เหลือ ${n} วินาที`; left.className = n <= 5 ? "bad" : "raw"; return n; };
+  const stop = (t) => { clearInterval(timer); left.textContent = t; left.className = "raw"; };
+  paint(); bottom();
+  const timer = otpTimer = setInterval(async () => {
+    if (!code.isConnected) return clearInterval(timer);
+    if (open !== 2) return stop("ใช้แล้ว");
+    if (loading || paint()) return;
+    loading = true; try { d = await api("GET", "/api/phone"); end = Date.now() + d.left * 1000; if (showOtp.now === mine) paint(); } catch { stop("หมดเวลา พิมพ์ phone ใหม่"); } loading = false;
+  }, 250);
+  if (showOtp.old?.isConnected) { showOtp.old.textContent = "หยุดนับแล้ว ดูเลขล่าสุดด้านล่าง"; showOtp.old.className = "raw"; }
+  showOtp.old = left;
+}
+
 const CMD = {
-  help: () => rows([["ls", "ดูไฟล์ (ls -l แบบละเอียด)"], ["cd โฟลเดอร์", "เข้าโฟลเดอร์ (cd .. ถอยกลับ)"], ["cat ไฟล์", "เปิดอ่าน"], ["pwd / tree", "ดูว่าอยู่ไหน / ดูทั้งหมด"], ["hint", "ขอคำใบ้"], ["clear", "ล้างจอ"], ["reset", "เริ่มเกมใหม่"], ...(open === 1 ? [["base64 -d ไฟล์", "ถอด Base64"], ["crack p g A", "ไล่หาเลขลับ a"], ["modpow B a p", "คำนวณ S"], ["open เลข-S", "เปิดชั้นใน"]] : open === 2 ? [["login ชื่อ", "ใส่รหัสผ่าน"], ["pin เลข", "PIN จากหมุดจริง"], ["phone", "ดู OTP"], ["otp เลข", "ใส่ OTP"]] : open === 3 ? [["id", "ดูสิทธิ์ของคุณ"], ["set ช่อง=ค่า", "แก้โปรไฟล์"], ["approve", "อนุมัติคำขอ"], ["aircraft รหัส", "เลือกเครื่อง"], ["key", "ขอกุญแจเครื่อง"], ["fly", "ขึ้นบิน"]] : [])]),
+  help: () => rows([["ls", "ดูไฟล์ (ls -l แบบละเอียด)"], ["cd โฟลเดอร์", "เข้าโฟลเดอร์ (cd .. ถอยกลับ)"], ["cat ไฟล์", "เปิดอ่าน"], ["pwd / tree", "ดูว่าอยู่ไหน / ดูทั้งหมด"], ["hint", "ขอคำใบ้"], ["clear", "ล้างจอ"], ["reset", "เริ่มเกมใหม่"], ...(open === 1 ? [["base64 -d ไฟล์", "ถอด Base64"], ["crack p g A", "ไล่หาเลขลับ a"], ["modpow B a p", "คำนวณ S"], ["open เลข-S", "เปิดชั้นใน"]] : open === 2 ? [["login ชื่อ", "ใส่รหัสผ่าน"], ["pin เลข", "PIN จากหมุดจริง"], ["phone", "ดู OTP เปลี่ยนเลขทุก 30 วินาที"], ["otp เลข", "ใส่ OTP"]] : open === 3 ? [["id", "ดูสิทธิ์ของคุณ"], ["perms", "ดูว่าใครทำอะไรได้ (r ดู, w แก้หรือสั่ง)"], ["su - ชื่อ", "สลับบัญชี"], ["exit / logout", "ออกบัญชีล่าสุด / ออกทุกบัญชี"], ["rot จำนวน ข้อความ", "เลื่อนตัวอักษรกลับ"], ["useradd ชื่อ", "สร้างบัญชี (นักบิน)"], ["usermod -aG ตำแหน่ง ชื่อ", "ให้สิทธิ์ (นักบิน)"], ["approve", "ขอและอนุมัติระดับความลับ"], ["aircraft รหัส", "เลือกเครื่อง"], ["key", "ขอกุญแจเครื่อง"], ["fly", "ขึ้นบิน"]] : [])]),
   ls: (...a) => {
     const long = a.some((x) => /^-\w*l/.test(x)), p = a.find((x) => x[0] !== "-") ?? ".", r = resolve(p) || fail(`ls: cannot access '${p}': No such file or directory`);
     if (r.dir && locked(r.dir)) fail(`ls: cannot open directory '${p}': Permission denied\nต้องผ่านด่าน ${DIRS[r.dir] - 1} ก่อน`);
@@ -145,7 +171,7 @@ const CMD = {
   cd: (p = "~") => { const r = resolve(p); if (!r) fail(`bash: cd: ${p}: No such file or directory`); if (r.file) fail(`bash: cd: ${p}: Not a directory`); if (r.dir && locked(r.dir)) fail(`bash: cd: ${p}: Permission denied\nต้องผ่านด่าน ${DIRS[r.dir] - 1} ก่อน`); moveTo(r.dir); chips(); },
   pwd: () => say("/home/team" + (cwd && "/" + cwd)),
   tree: () => say("~\n" + Object.keys(DIRS).map((d, i) => { const end = i === 2, l = locked(d) ? ["[Permission denied]"] : entries(d); return `${end ? "└──" : "├──"} ${d}/\n` + l.map((n, j) => `${end ? "    " : "│   "}${j === l.length - 1 ? "└──" : "├──"} ${n}`).join("\n"); }).join("\n")),
-  whoami: () => say(st.me?.username || "team"),
+  whoami: () => say(user()),
   history: () => say(typed.map((x, i) => `${String(i + 1).padStart(4)}  ${x}`).join("\n")),
   echo: (...a) => say(a.join(" ")),
   date: () => say(new Date().toString()),
@@ -154,26 +180,49 @@ const CMD = {
   cat: (...a) => { arg(a[0], "cat briefing.txt"); for (const p of a) { const r = resolve(p); if (!r) fail(`cat: ${p}: No such file or directory\nพิมพ์ ls เพื่อดูไฟล์`); if (!r.file) fail(`cat: ${p}: Is a directory`); files()[r.file](); } },
   hint: () => { const s = step(), n = hintAt[s] || 0; say(HINT[s][n], "tip"); hintAt[s] = (n + 1) % HINT[s].length; if (HINT[s].length > 1) say(`คำใบ้ ${n + 1}/${HINT[s].length}`, "raw"); },
   clear: () => out.replaceChildren(),
-  reset: () => { ask("ความคืบหน้าจะหายหมด พิมพ์ yes เพื่อเริ่มใหม่", false, (v) => { if (v !== "yes") return say("ยกเลิก"); store.clear(); location.reload(); }); },
+  reset: () => { ask("ความคืบหน้าจะหายหมด พิมพ์ yes เพื่อเริ่มใหม่", "[yes/no]:", (v) => { if (v !== "yes") return say("ยกเลิก"); store.clear(); location.reload(); }); },
   base64: (a, b) => { if (a !== "-d" || resolve(b || "")?.file !== "signal.txt") throw new Error("ลอง base64 -d signal.txt"); const m = JSON.parse(unbase64(signal)); say(`cipher ${m.cipher}\nkey    ${m.key}\ndata   ${m.data.slice(0, 40)}...`, "raw"); dhTable(m); store.peeled = 1; chips(); say("ชั้นนอกเปิดแล้ว เก็บเลขไว้ใน dh_handshake.log ต่อไปพิมพ์ crack p g A", "tip"); },
   crack: (p, g, A) => { arg(A, "crack 23 5 8"); const a = findSecret(p, g, A); good(`เจอแล้ว a = ${a}`); say(`ต่อไปหา S: modpow B ${a} ${p}`, "tip"); },
   modpow: (B, a, p) => { arg(p, "modpow 19 6 23"); const S = powmod(B, a, p); good(`S = ${S}`); say(`พิมพ์ open ${S}`, "tip"); },
-  open: async (s) => { if (open > 1) throw new Error("เปิดไปแล้ว ดูใน note.txt"); const d = await api("POST", "/api/open", { s: arg(s, "open 12345") }); token = store.token = d.token; apply(d); good("เปิดได้แล้ว! ปลดล็อกโฟลเดอร์ stage2_auth"); say("ไปต่อ: cd ~/stage2_auth", "tip"); },
-  login: (u) => { need(2); arg(u, "login ชื่อผู้ใช้"); ask("Password:", true, async (p) => { apply(await api("POST", "/api/password", { username: u, password: p })); good("[1/3] รหัสผ่านถูกต้อง ต่อไปหา PIN"); files()["map.txt"](); }); },
+  open: async (s) => { if (open > 1) throw new Error("เปิดไปแล้ว ดูใน note.txt"); const d = await api("POST", "/api/open", { s: arg(s, "open 12345"), team: store.team }); token = store.token = d.token; apply(d); good("เปิดได้แล้ว! ปลดล็อกโฟลเดอร์ stage2_auth"); say("ไปต่อ: cd ~/stage2_auth", "tip"); },
+  login: (u) => { need(2); arg(u, "login ชื่อผู้ใช้"); ask("Password:", true, async (p) => { apply(await api("POST", "/api/password", { username: u, password: p })); good("[1/3] รหัสผ่านถูกต้อง ต่อไปหา PIN"); files()["map.txt"](); say("ดูรูปสถานที่: cat site.jpg", "tip"); }); },
   pin: async (p) => { need(2); apply(await api("POST", "/api/pin", { pin: arg(p, "pin 000000") })); good("[2/3] PIN ถูกต้อง เหลือ OTP"); },
-  phone: async () => { need(2); const d = await api("GET", "/api/phone"); say(d.otp.replace(/(...)/, "$1 "), "ok big"); say(`เหลือ ${d.left} วินาที`, "raw"); },
+  phone: async () => { need(2); await showOtp(); },
   otp: async (...v) => { need(2); apply(await api("POST", "/api/otp", { otp: arg(v.join(""), "otp 000000") })); store.dose = 1; good("[3/3] ประตูเปิด ได้ยาโดสสุดท้ายแล้ว!"); say("ไปต่อ: cd ~/stage3_flight", "tip"); },
-  id: () => { if (open < 3) return say("uid=1000(team) gid=1000(sut) groups=1000(sut)"); say(JSON.stringify(st.me), "raw"); const T = { role: "ตำแหน่ง (RBAC)", clearance: "ระดับความลับ (MLS)", aircraft: "เครื่องจริง (ABAC)" }; for (const c of st.checks) say(c.ok ? `✓ ${T[c.id]}` : `✕ ${T[c.id]}: ตอนนี้ ${c.now} ต้องเป็น ${c.need}`, c.ok ? "ok" : "bad"); },
-  set: async (...v) => { need(3); const [k, ...r] = arg(v.join(" "), "set nickname=kanin").split("="); if (!r.length) throw new Error("ใส่ให้ครบ เช่น set nickname=kanin"); const val = r.join("=").trim(), was = ok("role"); apply(await api("PATCH", "/api/me", { [k.trim()]: val })); good(!was && ok("role") ? "ได้ตำแหน่งใหม่! ช่องโหว่: ระบบไม่ได้กันช่อง role" : "บันทึกแล้ว"); CMD.id(); },
+  id: () => { if (open < 3) return say(`uid=1000(${user()}) gid=1000(sut) groups=1000(sut)`); say(JSON.stringify(st.me), "raw"); const T = { role: "ตำแหน่ง (RBAC)", clearance: "ระดับความลับ (MLS)", aircraft: "เครื่องจริง (ABAC)" }; for (const c of st.checks) say(c.ok ? `✓ ${T[c.id]}` : `✕ ${T[c.id]}: ตอนนี้ ${c.now} ต้องเป็น ${c.need}`, c.ok ? "ok" : "bad"); },
+  perms: () => {
+    need(3); const T = ["บัญชีและสิทธิ์", "ระดับความลับ", "เครื่องบิน"];
+    for (const p of st.perms) { say(`${p.username} (${p.role})${p.username === st.me.username ? " ← คุณ" : ""}`, p.username === st.me.username ? "ok" : ""); rows(T.map((t, i) => [`  ${p.can[i]}`, t])); }
+    say("r ดูได้, w แก้หรือสั่งได้, - ไม่ได้", "raw");
+  },
+  su: (...v) => {
+    need(3); const u = v.filter((x) => !/^-l?$/.test(x))[0]; if (!u) fail("ใส่ชื่อบัญชี เช่น su - ชื่อ"); if (u === "root") fail("su: Authentication failure");
+    ask("Password:", true, async (p) => { apply(await api("POST", "/api/su", { username: u, password: p })); good(`เข้าเป็น ${st.me.username} แล้ว (${st.me.role})`); if (st.assistantOn && ready()) say("บัญชีผู้ช่วยยังล็อกอินค้างอยู่", "tip"); });
+  },
+  exit: async () => { if (open !== 3) return CMD.clear(); if (!st.sessions.length) fail("ไม่ได้อยู่ในบัญชีไหนแล้ว"); const was = st.me.username; apply(await api("POST", "/api/logout", {})); say(`ออกจาก ${was} แล้ว ตอนนี้เป็น ${st.me.username}`, "ok"); },
+  logout: async () => { need(3); if (!st.sessions.length) fail("ออกครบทุกบัญชีแล้ว"); const was = st.sessions.join(", "); apply(await api("POST", "/api/logout", { all: true })); good(`ออกแล้ว: ${was}`); say("เข้าบัญชีใหม่ด้วย su - ชื่อ", "tip"); },
+  rot: (n, ...v) => { arg(v.length, "rot 3 Khoor"); good(shiftBack(v.join(" "), n)); },
+  useradd: (...v) => {
+    need(3); const u = arg(v.filter((x) => x[0] !== "-")[0], "useradd bun"); if (st.me.role !== "pilot") fail("useradd: Permission denied\nเฉพาะนักบินที่สร้างบัญชีได้");
+    ask("New password:", true, async (p) => { apply(await api("POST", "/api/useradd", { username: u, password: p })); good(`สร้างบัญชี ${u.toLowerCase()} แล้ว แต่ยังไม่มีสิทธิ์อะไรเพิ่ม`); });
+    say("ตั้งรหัสใหม่สำหรับเกมนี้ อย่าใช้รหัสจริงของคุณ", "tip");
+  },
+  usermod: async (...v) => {
+    need(3); const [role, u] = v.filter((x) => x[0] !== "-"); arg(u, "usermod -aG ตำแหน่ง ชื่อ"); if (st.me.role !== "pilot") fail("usermod: Permission denied\nเฉพาะนักบินที่ให้สิทธิ์ได้");
+    if (role !== "flight_approver") fail(`usermod: group '${role}' does not exist`); apply(await api("POST", "/api/grant", { username: u })); good(`${u} ได้ตำแหน่ง flight_approver แล้ว`);
+  },
+  team: (...v) => { if (open > 1) return say(st.team); store.team = arg(v.join(" "), "team ชื่อทีม"); good(teamLabel(store.team)); showTeam(); },
   approve: async () => { need(3); apply(await api("POST", "/api/approve")); good("ระดับเป็น 3 แล้ว! ช่องโหว่: อนุมัติคำขอของตัวเองได้"); CMD.id(); },
   aircraft: async (...v) => { need(3); apply(await api("POST", "/api/aircraft", { code: arg(v.join(""), "aircraft 0000-X00") })); good("ใช่ลำนี้"); CMD.id(); },
   key: async () => { need(3); apply(await api("POST", "/api/key")); good("ได้กุญแจเครื่องแล้ว ในตู้มีบันทึกของคืนนั้น"); files()["log.txt"](); say("พร้อมแล้ว พิมพ์ fly", "tip"); },
-  fly: async () => { need(3); apply(await api("POST", "/api/takeoff")); beep(440, 554, 659, 880); say("เฮลิคอปเตอร์ขึ้นบินแล้ว ยาออกจาก มทส. ทันเวลา", "big"); say(st.flag, "ok big"); },
+  fly: async () => { need(3); apply(await api("POST", "/api/takeoff")); beep(440, 554, 659, 880); say("เฮลิคอปเตอร์ขึ้นบินแล้ว ยาออกจาก มทส. ทันเวลา", "big"); say(teamLabel(st.team)); say(st.flag, "ok big"); },
 };
-const ALIAS = { dir: "ls", ll: "ls", man: "help", exit: "clear", authz: "id" };
+const ALIAS = { dir: "ls", ll: "ls", man: "help", "-su": "su", adduser: "useradd", groups: "id", authz: "id" };
 
 // ---------- พิมพ์คำสั่ง ----------
-function ask(text, secret, then) { if (!secret) say(text); asking = then; input.type = secret ? "password" : "text"; $("#ps1").textContent = secret ? text : "[yes/no]:"; input.focus(); }
+// secret: true คือรหัสผ่าน, เป็นข้อความคือป้ายหน้าช่องพิมพ์
+function ask(text, secret, then) { const hide = secret === true; if (!hide) say(text); asking = then; input.type = hide ? "password" : "text"; $("#ps1").textContent = hide ? text : secret; input.focus(); }
+function showTeam() { const t = st.team || store.team; if (t) { $("#team").textContent = teamLabel(t); $("#team").title = t; } }
 let busy = false;
 async function run(line) {
   line = line.trim(); if (!line || busy) return; busy = true;
@@ -226,6 +275,8 @@ setInterval(() => {
   say("Welcome to SUT Quarantine Linux 6.8.0 (tty1)", "raw");
   if (open === 1) files()["clip.txt"](); else say(open === 4 ? "จบเกมแล้ว" : `เล่นต่อที่ด่าน ${open}`, "ok");
   say("เริ่มจาก ls หรือกดชื่อไฟล์เพื่ออ่าน ติดตรงไหนพิมพ์ hint", "tip");
+  if (st.team) store.team = st.team;
+  showTeam(); if (!store.team) ask("ตั้งชื่อทีมก่อนเริ่ม ยาวแค่ไหนก็ได้", "ชื่อทีม:", (v) => CMD.team(v));
   if (matchMedia("(pointer:fine)").matches) input.focus();
 })();
 </script>

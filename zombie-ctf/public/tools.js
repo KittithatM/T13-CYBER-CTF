@@ -21,3 +21,9 @@ const DH_HELP = {
   a: "เลขลับของฝ่ายแรก ไม่มีใครส่งมา ต้องหาเอง",
   S: "กุญแจร่วม = B^a mod p ใช้เปิดชั้นใน",
 };
+// เลื่อนตัวอักษรอังกฤษกลับ n ตัว (Caesar) ใช้ถอดรหัสในไดอารีด่าน 3
+function shiftBack(text, n) {
+  n = whole(n, "จำนวนที่เลื่อน") % 26; if (!String(text ?? "").trim()) throw new Error("ใส่ข้อความที่จะถอด");
+  return text.trim().replace(/[a-z]/gi, (c) => { const a = c < "a" ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - a - n + 26) % 26 + a); });
+}
+const teamLabel = (t) => t.startsWith("ทีม") ? t : "ทีม " + t;

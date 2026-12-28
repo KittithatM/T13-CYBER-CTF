@@ -9,8 +9,8 @@ const STATIONS = {
   marker: { name: "หมุดในกรง (ภาคสนาม 1)", x: -9, z: -29, show: ["#field2"] },
   pass:   { name: "เครื่องตรวจรหัสผ่าน", x: -4, z: -41.6, show: ["#f2", "#d1"] },
   pin:    { name: "แป้น PIN และ OTP", x: 3, z: -42.8, show: ["#f3", "#f4", "#phone"] },
-  fridge: { name: "ตู้เย็นหมายเลข 27", x: 0, z: -69.6, show: ["#clip3"] },
-  cmd:    { name: "คอมพิวเตอร์ห้องแล็บ", x: 0, z: -58, show: ["#locks", "#f5", "#appr"] },
+  fridge: { name: "ตู้เย็นหมายเลข 27", x: 0, z: -69.6, show: ["#clip3", "#diary"] },
+  cmd:    { name: "คอมพิวเตอร์ห้องแล็บ", x: 0, z: -58, show: ["#acct", "#locks", "#mk", "#appr", "#perms", "#rot"] },
   heli:   { name: "เฮลิคอปเตอร์ (ภาคสนาม 2)", x: -11.5, z: -4.5, show: ["#air", "#locks", "#decide"] },
 };
 const TASK = { clip: "ดูคลิปจาก ดร.บุญ", radio: "ไปที่วิทยุ", decode: "ถอดข้อความที่เครื่องถอดรหัส", marker: "หาหมุดในกรงริมน้ำ", pass: "ใส่รหัสผ่านหน้าห้องแล็บ", pin: "ใส่ PIN และ OTP",
@@ -144,7 +144,7 @@ export function createWorld(ui) { // ui: { state, takeDose, openPanel, isPanelOp
     solid(x, z, 1.1, 3.4); for (const y of [.1, .9, 1.7, 2.5]) box("#6f7a78", x, y, z, 1, .06, 3.4); for (const a of [-1.65, 1.65]) for (const b of [-.45, .45]) box("#4b5553", x + b, 1.3, z + a, .06, 2.6, .06);
     for (const y of [.13, .93, 1.73]) for (let i = 0; i < 6; i++) if (rnd() > .25) add(cyl, ["#8a3a2b", "#2f6f66", "#b98f3a", "#b9c2b8"][rnd() * 4 | 0], x - .2 + rnd() * .4, y + .17, z - 1.3 + i * .5, .09, .3, .09);
   }
-  screen(2.6, 1.4, -9.96, 1.9, -50, textScreen("#2a0907", "#ff8a75", ["แจ้งเตือน", "dr.boon", "เข้าระบบไม่ได้ 17 ครั้ง"])).rotation.y = Math.PI / 2;
+  screen(2.6, 1.4, -9.96, 1.9, -50, textScreen("#2a0907", "#ff8a75", ["แจ้งเตือน", "dr.bun", "เข้าระบบไม่ได้ 17 ครั้ง"])).rotation.y = Math.PI / 2;
   { const g = desk(0, -59, 3); box("#1c2324", 0, 1.36, -.15, 1.5, .92, .08, g); screen(1.4, .82, 0, 1.36, -.1, textScreen("#0a1513", "#9fe7d7", ["role: assistant", "clearance: 1", "aircraft: ?", "> _"]), g); box("#1c2324", 0, .93, .22, 1, .04, .32, g); }
   // ตู้เย็นหมายเลข 27
   box("#b9c6c6", 0, 1.35, -71.3, 2.2, 2.7, 1.3); solid(0, -71.2, 2.2, 1.5);

@@ -43,14 +43,47 @@ const step = () => Math.floor(Date.now() / 30000);
 
 // ---------- ด่าน 3 ----------
 const NEED = { role: "flight_approver", clearance: 3 };
-const LOG = ["01:55 ขอขึ้นบินฉุกเฉิน ผู้โดยสารคนเดียว: dr.boon", "02:05 dr.boon ปิดระบบกักเชื้อ", "02:20 ดร.คณิน ยกเลิกเที่ยวบินและล็อกยา"];
+// รหัสนักบินในไดอารีถูกเลื่อนตัวอักษร (Caesar) เท่ากับจำนวนเที่ยวที่ขึ้นบินจริง: 2 + 1 + 2 + 1 = 6
+const FLIGHTS = 6;
+const shift = (t, n) => t.replace(/[a-z]/gi, (c) => { const a = c < "a" ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - a + n + 26) % 26 + a); });
+const diary = (pilot) => `ไดอารีของกัปตันนรา นักบินประจำเครื่อง
+
+21 ธ.ค. เช้าขนยาไปส่งโรงพยาบาล บ่ายไปรับทีมหมอกลับมา วันนี้ขึ้นบิน 2 เที่ยว เหนื่อยแต่ดีใจที่ได้ช่วยคน
+
+22 ธ.ค. ฝนตกทั้งวัน มีตารางบิน 3 เที่ยวแต่ถูกยกเลิกหมด ได้แต่นั่งเช็ดกระจกเครื่อง
+
+23 ธ.ค. ฟ้าเปิดแล้ว ขึ้นบินสำรวจแหล่งน้ำ 1 เที่ยว เห็นคนวิ่งแปลก ๆ อยู่ริมถนน ตอนนั้นยังไม่ได้คิดอะไร
+
+24 ธ.ค. ช่างมาเปลี่ยนใบพัด ติดเครื่องทดสอบบนพื้น 4 รอบ ไม่ได้ขึ้นบิน
+
+25 ธ.ค. พา ดร.คณิน ไปเอาอุปกรณ์ตอนกลางคืน ขาไปกับขากลับนับเป็น 2 เที่ยว เขาบอกว่าถ้าเกิดอะไรขึ้น อย่าให้ใครเอายาไปคนเดียว
+
+26 ธ.ค. ดร.บุญ มาขอให้พาบินออกไปคนเดียว 1 เที่ยว ไม่ยอมบอกว่าไปไหน ผมไม่ไป
+
+27 ธ.ค. พาผู้ป่วยชุดแรกออกไปได้ 1 เที่ยว ขากลับเครื่องลงจอดไม่ได้ เลยต้องทิ้งไว้ที่นี่ แล้วผมก็ถูกกัดที่แขน
+
+28 ธ.ค. ถึงทีม 6 คนที่กำลังจะเข้ามา
+มือผมสั่นจนบินไม่ไหวแล้ว พวกคุณต้องเอาเครื่องขึ้นเอง ผมยกสิทธิ์ของผมให้
+บัญชี: ${pilot.username}
+รหัสผ่าน: ${shift(pilot.password, FLIGHTS)}
+ผมกลัวคนอื่นมาเจอ จึงเลื่อนตัวอักษรไปข้างหน้า เท่ากับจำนวนเที่ยวที่ผมขึ้นบินจริงวันที่ 21 ถึง 27 ตัวเลขกับเครื่องหมายไม่ได้เลื่อน
+
+ฝากบินให้ถึงด้วย - นรา`;
+// สิทธิ์ของแต่ละตำแหน่ง: r ดูได้, w แก้หรือสั่งได้ [บัญชีและสิทธิ์, ระดับความลับ, เครื่องบิน]
+const PERMS = { assistant: ["r-", "--", "r-"], pilot: ["rw", "r-", "r-"], member: ["r-", "--", "r-"], flight_approver: ["r-", "rw", "rw"] };
+const LOG = ["01:55 ขอขึ้นบินฉุกเฉิน ผู้โดยสารคนเดียว: dr.bun", "02:05 dr.bun ปิดระบบกักเชื้อ", "02:20 ดร.คณิน ยกเลิกเที่ยวบินและล็อกยา"];
 
 const ASSETS = { "/": ["index.html", "text/html; charset=utf-8"], "/linux": ["linux.html", "text/html; charset=utf-8"], "/horde.js": ["horde.js", "text/javascript; charset=utf-8"], "/tools.js": ["tools.js", "text/javascript; charset=utf-8"],
-  "/mode-linux.jpg": ["mode-linux.jpg", "image/jpeg"], "/photo.jpg": ["photo.jpg", "image/jpeg"],
+  "/mode-linux.jpg": ["mode-linux.jpg", "image/jpeg"], "/photo.jpg": ["photo.jpg", "image/jpeg"], "/site.jpg": ["site.jpg", "image/jpeg"],
   "/mode-web.jpg": ["mode-web.jpg", "image/jpeg"], "/mode-3d.jpg": ["mode-3d.jpg", "image/jpeg"],
   ...Object.fromEntries(["world", "three.module", "three.core"].map((n) => [`/3d/${n}.js`, [`3d/${n}.js`, "text/javascript; charset=utf-8"]])) };
 
 async function createApp(cfg) {
+  // เลขล็อก = PIN + เลขจากหมุด ผู้เล่นต้องไปดูหมุดจริงแล้วลบออกเอง
+  const lockNo = String(Number(cfg.pin) + Number(cfg.site_code));
+  if (!/^\d{6}$/.test(cfg.pin) || !/^\d{6}$/.test(cfg.site_code) || lockNo.length !== 6) throw new Error("config: pin และ site_code ต้องเป็นเลข 6 หลัก และบวกกันแล้วต้องได้ 6 หลัก");
+  if (!cfg.pilot?.username || !cfg.pilot?.password) throw new Error("config: ไม่มี pilot (username, password) ขอ config.json ตัวใหม่จากทีม");
+  const DIARY = diary(cfg.pilot), ASSISTANT = cfg.account.username, PILOT = cfg.pilot.username;
   const signal = await wrap(cfg), games = new Map(), hits = new Map(), locks = new Map();
 
   function limit(key, max) { // ต่อนาที
@@ -73,26 +106,38 @@ async function createApp(cfg) {
     if (g.stage < stage) fail(403, "ยังไม่ผ่านด่านก่อนหน้า");
     return g;
   }
-  const checks = (g) => [
-    { id: "role", ok: g.me.role === NEED.role, now: g.me.role, need: NEED.role },
-    { id: "clearance", ok: g.me.clearance >= NEED.clearance, now: String(g.me.clearance), need: String(NEED.clearance) },
+  // บัญชีในด่าน 3: sessions คือบัญชีที่ล็อกอินซ้อนกันอยู่ ตัวสุดท้ายคือบัญชีที่ใช้ ว่างแปลว่ายังไม่ได้เข้าบัญชีไหน
+  const GUEST = { username: "guest", role: "none", clearance: 0 };
+  const me = (g) => g.users.get(g.sessions.at(-1)) || GUEST;
+  const show = ({ username, role, clearance }) => ({ username, role, clearance });
+  const own = (g) => [...g.users.values()].filter((u) => u.own);
+  const hash = (pw, salt) => crypto.scryptSync(String(pw), salt, 32);
+  function addUser(g, username, password, role, clearance, mine = false) {
+    const salt = crypto.randomBytes(16); g.users.set(username, { username, role, clearance, own: mine, salt, hash: hash(password, salt) });
+  }
+  const pilotOnly = (g) => { if (me(g).role !== "pilot") fail(403, "เฉพาะนักบินที่สร้างบัญชีและให้สิทธิ์ได้"); };
+  const checks = (g) => { const u = me(g); return [
+    { id: "role", ok: u.role === NEED.role, now: u.role, need: NEED.role },
+    { id: "clearance", ok: u.clearance >= NEED.clearance, now: String(u.clearance), need: String(NEED.clearance) },
     { id: "aircraft", ok: g.atAircraft, now: g.atAircraft ? "ยืนยันแล้ว" : "ยังไม่ยืนยัน", need: "อยู่ที่เครื่องจริง" },
-  ];
+  ]; };
   // ส่งเฉพาะสิ่งที่ผู้เล่นปลดล็อกแล้ว
   const view = (g) => ({
-    stage: g.stage, note: g.note, passwordOk: g.passwordOk, pinOk: g.pinOk,
-    ...(g.stage >= 3 && { me: g.me, checks: checks(g), canApprove: g.me.role === NEED.role }),
+    stage: g.stage, team: g.team, note: g.note, passwordOk: g.passwordOk, pinOk: g.pinOk, ...(g.passwordOk && { lockNo }),
+    ...(g.stage >= 3 && { me: show(me(g)), sessions: g.sessions, accounts: own(g).map(show), assistantOn: g.sessions.includes(ASSISTANT), diary: DIARY, perms: [...g.users.values()].map((u) => ({ username: u.username, role: u.role, can: PERMS[u.role] })), checks: checks(g) }),
     ...(g.key && { log: LOG }), ...(g.escaped && { flag: cfg.flag }),
   });
 
   const routes = {
     "GET /api/signal": () => ({ text: signal, confirmed: cfg.confirmed_on_site }),
     "POST /api/open": async (req, b, ip) => {
+      const team = String(b.team ?? "").trim(); if (!team) fail(400, "ใส่ชื่อทีมก่อน");
       limit("open" + ip, 10);
       let note; try { note = await unwrap(signal, String(b.s ?? "").trim()); } catch { fail(400, "เปิดไม่ออก S ยังไม่ถูก"); }
       const token = crypto.randomBytes(24).toString("base64url");
-      const g = { stage: 2, note, secret: crypto.randomBytes(20), usedOtp: 0, passwordOk: false, pinOk: false, atAircraft: false, key: false, escaped: false,
-        me: { username: cfg.account.username, nickname: "kanin", role: "assistant", clearance: 1 } };
+      const g = { stage: 2, team, note, secret: crypto.randomBytes(20), usedOtp: 0, passwordOk: false, pinOk: false, atAircraft: false, key: false, escaped: false,
+        users: new Map(), sessions: [ASSISTANT] };
+      addUser(g, ASSISTANT, cfg.account.password, "assistant", 1); addUser(g, PILOT, cfg.pilot.password, "pilot", 2);
       games.set(token, g); return { token, ...view(g) };
     },
     "GET /api/state": (req) => view(game(req)),
@@ -105,6 +150,7 @@ async function createApp(cfg) {
     },
     "POST /api/pin": (req, b, ip) => {
       const g = game(req); if (!g.passwordOk) fail(403, "ใส่รหัสผ่านก่อน");
+      if (same(b.pin ?? "", cfg.site_code)) fail(400, "เลขจากหมุดถูกแล้ว แต่ยังไม่ใช่ PIN ทำข้อ 4 ต่อ");
       guess("pin" + ip, same(b.pin ?? "", cfg.pin), "PIN ไม่ถูก"); g.pinOk = true; return view(g);
     },
     "GET /api/phone": (req) => ({ otp: hotp(game(req).secret, step()), left: 30 - Math.floor(Date.now() / 1000) % 30 }),
@@ -115,19 +161,36 @@ async function createApp(cfg) {
       g.usedOtp = hit; g.stage = Math.max(g.stage, 3); return view(g);
     },
 
-    "PATCH /api/me": (req, b) => {
-      const g = game(req, 3);
-      // ช่องโหว่ที่ตั้งใจ 1 (Mass assignment): ลืมกัน role วิธีแก้จริงคือรับเฉพาะ nickname
-      for (const k of Object.keys(b)) if (!["nickname", "role"].includes(k)) fail(403, `แก้ ${k} เองไม่ได้ ต้องให้ ${NEED.role} อนุมัติ`);
-      if ("role" in b && !["assistant", NEED.role].includes(b.role)) fail(400, "ไม่มีตำแหน่งนี้");
-      if ("nickname" in b) g.me.nickname = String(b.nickname).slice(0, 30);
-      if ("role" in b) g.me.role = b.role;
+    "POST /api/su": (req, b, ip) => {
+      const g = game(req, 3); limit("su" + ip, 10);
+      const u = g.users.get(String(b.username ?? "").trim().toLowerCase());
+      if (!u || !crypto.timingSafeEqual(hash(b.password ?? "", u.salt), u.hash)) fail(401, "ชื่อบัญชีหรือรหัสผ่านไม่ถูก");
+      if (g.sessions.at(-1) !== u.username) g.sessions = [...g.sessions.filter((n) => n !== u.username), u.username];
       return view(g);
     },
+    // exit ออกทีละบัญชี ส่วน logout (all) ออกครบทุกบัญชี
+    "POST /api/logout": (req, b) => { const g = game(req, 3); g.sessions = b.all ? [] : g.sessions.slice(0, -1); return view(g); },
+    "POST /api/useradd": (req, b, ip) => {
+      const g = game(req, 3); pilotOnly(g); limit("add" + ip, 20);
+      const name = String(b.username ?? "").trim().toLowerCase(), pw = String(b.password ?? "");
+      if (!/^[a-z][a-z0-9_.-]{0,31}$/.test(name)) fail(400, "ชื่อบัญชีใช้ a-z 0-9 _ . - และขึ้นต้นด้วยตัวอักษร");
+      if (["root", "guest"].includes(name) || g.users.has(name)) fail(409, "มีบัญชีชื่อนี้แล้ว");
+      if (pw.length < 4) fail(400, "รหัสผ่านต้องยาวอย่างน้อย 4 ตัว");
+      if (own(g).length >= 6) fail(403, "สร้างได้ไม่เกิน 6 บัญชี ตามจำนวนคนในทีม");
+      addUser(g, name, pw, "member", 1, true); return view(g);
+    },
+    "POST /api/grant": (req, b) => {
+      const g = game(req, 3); pilotOnly(g); const u = g.users.get(String(b.username ?? "").trim().toLowerCase());
+      if (!u) fail(404, "ไม่มีบัญชีนี้ สร้างก่อน");
+      if (!u.own) fail(403, "ให้สิทธิ์ได้เฉพาะบัญชีที่ทีมสร้างเอง");
+      u.role = NEED.role; return view(g);
+    },
     "POST /api/approve": (req) => {
-      const g = game(req, 3); if (g.me.role !== NEED.role) fail(403, `เฉพาะ ${NEED.role} ที่อนุมัติได้`);
-      // ช่องโหว่ที่ตั้งใจ 2 (ไม่มี Separation of duty): อนุมัติคำขอของตัวเองได้
-      g.me.clearance = NEED.clearance; return view(g);
+      const g = game(req, 3), u = me(g);
+      if (g.sessions.includes(ASSISTANT)) fail(409, `บัญชีผู้ช่วย (${ASSISTANT}) ยังล็อกอินค้างอยู่ logout ก่อน แล้วเข้าด้วยบัญชีที่ทีมสร้างเอง`);
+      if (u.role !== NEED.role) fail(403, `เฉพาะ ${NEED.role} ที่อนุมัติได้`);
+      // ช่องโหว่ที่ตั้งใจ (ไม่มี Separation of duty): อนุมัติคำขอของตัวเองได้
+      u.clearance = NEED.clearance; return view(g);
     },
     "POST /api/aircraft": (req, b, ip) => {
       const g = game(req, 3); guess("air" + ip, same(code(b.code), code(cfg.aircraft)), "รหัสเครื่องไม่ถูก"); g.atAircraft = true; return view(g);
@@ -143,7 +206,7 @@ async function createApp(cfg) {
   };
 
   async function readBody(req) {
-    let s = ""; for await (const c of req) { s += c; if (s.length > 5000) fail(413, "ข้อมูลใหญ่เกินไป"); }
+    let s = ""; for await (const c of req) { s += c; if (s.length > 50000) fail(413, "ข้อมูลใหญ่เกินไป"); }
     if (!s) return {};
     let v; try { v = JSON.parse(s); } catch { fail(400, "JSON ไม่ถูกรูปแบบ"); }
     if (!v || typeof v !== "object" || Array.isArray(v)) fail(400, "ต้องเป็น JSON object");
@@ -165,7 +228,7 @@ async function createApp(cfg) {
     }
   });
 }
-module.exports = { createApp, modpow, unwrap, hotp, loadConfig };
+module.exports = { createApp, modpow, unwrap, hotp, shift, loadConfig };
 
 // config.json มีเฉลย ไม่อยู่ใน git ถ้าไม่มีจะใช้ค่าตัวอย่างแทน
 function loadConfig() {

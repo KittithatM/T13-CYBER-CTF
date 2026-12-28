@@ -102,7 +102,9 @@ section{padding:26px 0 70px}.goalline{font-size:20px;margin:0}
 .place{font-size:40px;font-weight:700;line-height:1.25;margin:0 0 6px}
 ol{margin:0;padding-left:22px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sheet button.quiet{background:#3a2a25}
-#nums{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px;font:700 18px Consolas,monospace}#nums dt{color:var(--serum)}#nums dd{margin:0;user-select:all}#nums .what{grid-column:2;user-select:auto;font:400 15px/1.4 Kanit,"Leelawadee UI",sans-serif;color:var(--soft);margin-bottom:6px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}#diarytext{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}.who{font-weight:700;font-size:20px;margin:0;overflow-wrap:anywhere}#su{margin-bottom:12px}.scroll{overflow-x:auto}#perms table{border-collapse:collapse;width:100%}#perms th,#perms td{text-align:left;padding:7px 10px 7px 0;border-top:1px solid var(--rule)}#perms thead th{border:0;font-size:15px;color:var(--soft);font-weight:400}#perms tbody td+td{font:700 18px Consolas,monospace}#perms .me{color:var(--serum)}#grants{margin-top:14px;display:grid;gap:8px}
+#teamname{overflow-wrap:anywhere}#teamform{order:1;width:100%}#gatemsg{order:2}#gate form label{max-width:640px;margin:10px 0 0}#gate form span{color:var(--bone);font-size:17px}#teamname:disabled{opacity:.75}#teamtag{max-width:min(80vw,900px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nums{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px;font:700 18px Consolas,monospace}#nums dt{color:var(--serum)}#nums dd{margin:0;user-select:all}#lockno{color:var(--tape)}#nums .what{grid-column:2;user-select:auto;font:400 15px/1.4 Kanit,"Leelawadee UI",sans-serif;color:var(--soft);margin-bottom:6px}
 .lamps{display:flex;gap:8px;margin-bottom:14px}.lamps i{flex:1;height:8px;border-radius:4px;background:var(--rule)}.lamps i.ok{background:#1f9b86}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.pad button{background:#3a2a25;font:700 22px Consolas,monospace;padding:10px 0}.sheet .pad button:hover:enabled{background:#543c35}
 .code{font:700 30px Consolas,monospace;letter-spacing:.35em;text-align:center}
@@ -111,7 +113,7 @@ ol{margin:0;padding-left:22px}
 .lock{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}.lock:first-of-type{border-top:0}
 .lock>span:first-child{width:28px;height:28px;border-radius:50%;background:var(--blood);color:#fff;display:grid;place-items:center;font-weight:700}.lock.ok>span:first-child{background:var(--serum)}
 .lock b,.lock small{display:block}.lock small{color:var(--soft);font-size:15px}
-.shot{width:100%;display:block;border-radius:3px;margin-bottom:12px}
+.shot{width:100%;display:block;border-radius:3px;margin-bottom:12px}#field2 .shot{width:min(440px,100%)}
 .learn{border-left:4px solid var(--serum);background:#dfe7d9;padding:8px 12px;margin:12px 0 0}
 .field .msg{color:#ffb3a5}.field .msg.ok{color:var(--glow)}
 @media(max-width:760px){header{height:250px}h1{font-size:44px}#hud>div{flex-wrap:wrap;padding:6px 8px;gap:6px 12px}nav{order:3;flex-basis:100%}nav button{font-size:14px}nav button::before{height:26px;width:14px}.place{font-size:32px}}
@@ -122,7 +124,7 @@ ol{margin:0;padding-left:22px}
 <div class="warn" id="placeholder" hidden>PIN และรหัสเครื่องยังไม่ได้ยืนยันหน้างาน</div>
 <header>
   <canvas id="horde" aria-hidden="true"></canvas><button id="swap" class="swap">เปลี่ยนโหมด</button>
-  <div><h1>โดสสุดท้าย</h1><p>มทส. ถูกปิดตาย เอายาโดสสุดท้ายขึ้นเครื่องให้ทันใน 2 ชั่วโมง</p></div>
+  <div><h1>โดสสุดท้าย</h1><p>มทส. ถูกปิดตาย เอายาโดสสุดท้ายขึ้นเครื่องให้ทันใน 2 ชั่วโมง</p><p id="teamtag"></p></div>
 </header>
 <div id="hud"><div><nav id="nav" aria-label="ด่าน"><button data-s="1">1. ถอดรหัส</button><button data-s="2">2. เข้าห้องแล็บ</button><button data-s="3">3. เอาเครื่องขึ้น</button></nav><span id="clock" title="เวลาที่เหลือ">2:00:00</span><button id="snd">ปิดเสียง</button></div></div>
 <main>
@@ -159,14 +161,14 @@ ol{margin:0;padding-left:22px}
       <form class="sheet" id="f2"><div class="lamps"><i data-l="1"></i><i data-l="2"></i><i data-l="3"></i></div><h3>1. รหัสผ่าน <small>จากข้อความด่าน 1</small></h3>
         <label><span>ชื่อผู้ใช้</span><input name="username" autocomplete="off" required></label><label><span>รหัสผ่าน</span><input name="password" type="password" autocomplete="off" required></label>
         <button>ตรวจ</button><p class="msg" role="status"></p></form>
-      <form class="sheet" id="f3" hidden><h3>2. PIN <small>ต้องไปหาที่หมุดจริง</small></h3>
+      <form class="sheet" id="f3" hidden><h3>2. PIN <small>ได้จากข้อ 4 ในกรอบภาคสนาม</small></h3>
         <label><span>เลข 6 หลัก</span><input class="code" name="pin" maxlength="6" inputmode="numeric" autocomplete="off" required></label><div class="pad" id="pad"></div>
         <button>ใส่ PIN</button><p class="msg" role="status"></p></form>
       <form class="sheet" id="f4" hidden><h3>3. OTP <small>ดูจากโทรศัพท์</small></h3>
         <label><span>เลข 6 หลัก</span><input class="code" name="otp" maxlength="6" inputmode="numeric" autocomplete="off" required></label><button>เปิดประตู</button><p class="msg" role="status"></p></form>
     </div>
     <div class="stack">
-      <div class="field" id="field2"><h3>ออกภาคสนาม: <span id="place2"></span></h3><p>หาหมุดในกรงแดงขาว แล้วต่อเลข 3 ชุด ชุดละ 2 หลัก</p><ol><li>เลขท้ายของรหัสหมุด</li><li>จำนวนแถบแดงบนราวทั้ง 4 ด้าน</li><li>เลขท้ายของปีบนป้าย</li></ol><p style="margin-top:10px">ดูจากนอกกรง ห้ามปีนหรือจับหมุด</p></div>
+      <div class="field" id="field2"><h3>ออกภาคสนาม: <span id="place2"></span></h3><img class="shot" src="/site.jpg" alt="คนยืนพิงกรงราวแดงขาว ข้างพุ่มไม้ตัดแต่งและโต๊ะหิน"><p>หาหมุดในกรงแดงขาว แล้วต่อเลข 3 ชุด ชุดละ 2 หลัก</p><ol><li>เลขท้ายของรหัสหมุด</li><li>จำนวนแถบแดงบนราวทั้ง 4 ด้าน</li><li>ปีบนป้าย: เลขตัวแรก × 2 ต่อด้วยเลขตัวสุดท้าย − 2</li><li>PIN = <b id="lockno">เลขที่ขึ้นหลังใส่รหัสผ่าน</b> − เลข 6 หลักที่ได้</li></ol><p style="margin-top:10px">ดูจากนอกกรง ห้ามปีนหรือจับหมุด</p></div>
       <div id="phone"><p>โทรศัพท์ของ ดร.คณิน</p><b id="otp">------</b><div class="bar"><i id="left"></i></div></div>
     </div>
   </div>
@@ -174,26 +176,36 @@ ol{margin:0;padding-left:22px}
 
 <section id="s3" hidden>
   <h2>เอาเฮลิคอปเตอร์ขึ้น</h2>
-  <div class="clip" id="clip3"><p><b>ได้ยาโดสสุดท้ายแล้ว</b></p><p>ระบบเตือน: dr.boon พยายามเข้าระบบ 17 ครั้ง ล่าสุด 5 นาทีก่อน</p></div>
+  <div class="clip" id="clip3"><p><b>ได้ยาโดสสุดท้ายแล้ว</b></p><p>ระบบเตือน: dr.bun พยายามเข้าระบบ 17 ครั้ง ล่าสุด 5 นาทีก่อน</p></div>
   <div class="cols">
     <div class="stack">
       <div class="sheet" id="locks"><h3>ตู้กุญแจเครื่อง <small>ต้องผ่านครบ 3 ข้อ</small></h3><div id="checks"></div><button id="key" style="margin-top:12px">ขอกุญแจเครื่อง</button><p class="msg" id="keymsg" role="status"></p></div>
-      <form class="sheet" id="f5"><h3>แก้โปรไฟล์ของฉัน</h3><label><span>ข้อมูลที่จะส่ง (JSON)</span><textarea name="json" rows="3" spellcheck="false">{"nickname": "kanin"}</textarea></label>
-        <button>บันทึก</button><p class="msg" role="status"></p><pre id="me" style="margin-top:8px"></pre>
-        <details><summary>คำใบ้</summary><p>ระบบแสดงข้อมูลอะไรของคุณบ้าง ลองส่งช่องอื่นนอกจาก nickname</p></details></form>
-      <div class="sheet" id="appr" hidden><h3>คำขอรออนุมัติ</h3><p><b>บัญชีของคุณ</b> ขอเพิ่มระดับเป็น 3</p><button id="approve">อนุมัติ</button><p class="msg" id="apprmsg" role="status"></p></div>
+      <div class="sheet" id="acct"><h3>บัญชีที่ใช้อยู่</h3><p class="who" id="who"></p><p id="sess"></p>
+        <form id="su"><div class="duo"><label><span>ชื่อบัญชี</span><input name="username" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label><span>รหัสผ่าน</span><input name="password" type="password" autocomplete="off" required></label></div>
+        <button>สลับบัญชี (su -)</button><p class="msg" role="status"></p></form>
+        <button id="logout" class="quiet">ออกจากทุกบัญชี (logout)</button><p class="msg" id="outmsg" role="status"></p></div>
+      <div class="sheet" id="mk" hidden><h3>งานของนักบิน</h3>
+        <form id="add"><div class="duo"><label><span>ชื่อบัญชีใหม่ (a-z 0-9)</span><input name="username" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label><span>ตั้งรหัสผ่าน</span><input name="password" type="password" minlength="4" autocomplete="new-password" required></label></div>
+        <p style="margin:0 0 10px">ตั้งรหัสใหม่สำหรับเกมนี้ อย่าใช้รหัสจริงของคุณ</p><button>สร้างบัญชี</button><p class="msg" role="status"></p></form>
+        <div id="grants"></div><p class="msg" id="grantmsg" role="status"></p></div>
+      <div class="sheet" id="appr"><h3>ระดับความลับ (MLS)</h3><p>ขอเพิ่มระดับของบัญชีที่ใช้อยู่เป็น 3 แล้วอนุมัติ</p><button id="approve">ขอและอนุมัติ</button><p class="msg" id="apprmsg" role="status"></p></div>
     </div>
-    <div class="field" id="air"><h3>ออกภาคสนาม: เครื่องลำนี้</h3><img class="shot" src="/photo.jpg" alt="เฮลิคอปเตอร์สีแดงขาวจอดอยู่ในสนามหญ้า">
+    <div class="stack">
+    <div class="field" id="air"><h3>ออกภาคสนาม: เครื่องลำนี้</h3><img class="shot" src="/photo.jpg" alt="คนยืนข้างเฮลิคอปเตอร์สีแดงขาวที่จอดอยู่ในสนามหญ้า">
       <ol><li>เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง</li><li>ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน</li></ol><p style="margin:10px 0">ดูจากพื้น ห้ามปีนหรือเปิดฝา</p>
       <form id="f6"><label><span style="color:var(--bone)">รหัสเครื่อง เช่น 0000-X00</span><input class="code" style="letter-spacing:.1em" name="code" autocomplete="off" required></label><button>ยืนยันเครื่อง</button><p class="msg" role="status"></p></form></div>
+      <div class="sheet" id="perms"><h3>ใครทำอะไรได้บ้าง <small>r ดูได้, w แก้หรือสั่งได้</small></h3><div class="scroll"><table><thead><tr><th>บัญชี</th><th>บัญชีและสิทธิ์</th><th>ระดับความลับ</th><th>เครื่องบิน</th></tr></thead><tbody id="permrows"></tbody></table></div></div>
+      <div class="sheet" id="diary"><details><summary>ไดอารีของกัปตันนรา</summary><div id="diarytext"></div></details></div>
+      <form class="sheet" id="rot"><h3>เครื่องเลื่อนตัวอักษรกลับ</h3><div class="duo"><label><span>ข้อความ</span><input name="text" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><label><span>เลื่อนกลับกี่ตัว</span><input name="n" inputmode="numeric" autocomplete="off" required></label></div><button>ถอด</button><p class="msg" role="status"></p></form>
+    </div>
   </div>
   <div id="decide" hidden><div class="sheet result"><h3>ได้กุญแจเครื่องแล้ว</h3><p>ในตู้มีบันทึกของคืนที่เชื้อหลุด</p><ul id="log"></ul>
     <button id="fly" style="margin-top:12px">ขึ้นบินพร้อมยา</button><p class="msg" id="endmsg" role="status"></p></div></div>
 </section>
-<section id="s4" hidden><div class="win"><h2>เฮลิคอปเตอร์ขึ้นบินแล้ว</h2><p>ยาออกจาก มทส. ทันเวลา รัฐบาลยกเลิกการทิ้งระเบิด ผู้ติดเชื้อค่อย ๆ กลับเป็นคน</p><p style="margin:0">Flag ของทีม</p><strong id="flag"></strong></div></section>
+<section id="s4" hidden><div class="win"><h2>เฮลิคอปเตอร์ขึ้นบินแล้ว</h2><p>ยาออกจาก มทส. ทันเวลา รัฐบาลยกเลิกการทิ้งระเบิด ผู้ติดเชื้อค่อย ๆ กลับเป็นคน</p><p style="margin:0;overflow-wrap:anywhere">Flag ของ<span id="winteam">ทีม</span></p><strong id="flag"></strong></div></section>
 </main>
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gatehead">
-  <div><h2 id="gatehead">เลือกวิธีเล่น</h2><p>โจทย์และ Flag ชุดเดียวกัน สลับโหมดระหว่างเล่นได้ ความคืบหน้าไม่หาย</p><p id="gatemsg" role="alert"></p><button id="restart">เริ่มเกมใหม่</button></div>
+  <div><h2 id="gatehead">เลือกวิธีเล่น</h2><p>โจทย์และ Flag ชุดเดียวกัน สลับโหมดระหว่างเล่นได้ ความคืบหน้าไม่หาย</p><form id="teamform"><label><span>ชื่อทีม (ยาวแค่ไหนก็ได้)</span><input id="teamname" autocomplete="off"></label></form><p id="gatemsg" role="alert"></p><button id="restart">เริ่มเกมใหม่</button></div>
   <div class="modes">
     <button data-mode="web"><img src="/mode-web.jpg" alt=""><span><b>โหมดเว็บ</b>แก้ทีละด่าน อ่านง่าย เหมาะเล่นเป็นทีม<br><i>เล่นแบบเว็บ</i></span></button>
     <button id="golinux"><img src="/mode-linux.jpg" alt=""><span><b>โหมด Linux</b>พิมพ์คำสั่งในเทอร์มินัล มีปุ่มช่วย<br><i>เล่นแบบ Linux</i></span></button>
@@ -227,7 +239,12 @@ $("#snd").onclick = () => { mute = !mute; $("#snd").textContent = mute ? "เป
 // ---------- สถานะมาจาก server ทั้งหมด หน้าเว็บมีหน้าที่แสดงผล ----------
 const store = sessionStorage;
 $("#restart").onclick = () => { if (confirm("เริ่มเกมใหม่? ความคืบหน้าและเวลาจะเริ่มนับใหม่ทั้งหมด")) { sessionStorage.clear(); location.reload(); } };
-$("#golinux").onclick = () => { store.t0 ||= Date.now(); location.href = "/linux"; };
+// ต้องมีชื่อทีมก่อนเริ่ม เปิดข้อความด่าน 1 แล้วจะเปลี่ยนไม่ได้
+function team() { const t = st.team || $("#teamname").value.trim(); if (!t) { $("#gatemsg").textContent = "ใส่ชื่อทีมก่อน"; $("#teamname").focus(); return ""; } store.team = t; showTeam(); return t; }
+function showTeam() { const t = st.team || store.team || ""; $("#teamname").value = t; $("#teamname").disabled = !!st.team; $("#teamtag").textContent = t && teamLabel(t); $("#teamtag").title = t; if (t) $("#winteam").textContent = teamLabel(t); }
+$("#teamname").oninput = () => { $("#gatemsg").textContent = ""; };
+$("#teamform").onsubmit = (e) => { e.preventDefault(); if (team()) $("#gatemsg").textContent = "เลือกโหมดด้านล่างได้เลย"; };
+$("#golinux").onclick = () => { if (!team()) return; store.t0 ||= Date.now(); location.href = "/linux"; };
 let st = { stage: 1 }, token = store.token || "", dose = !!store.dose;
 const NAMES = { role: "ตำแหน่ง (RBAC)", clearance: "ระดับความลับ (MLS)", aircraft: "อยู่ที่เครื่องจริง (ABAC)" };
 async function api(method, url, body) {
@@ -236,13 +253,18 @@ async function api(method, url, body) {
   return d;
 }
 function apply(d) {
-  st = d; open = d.flag ? 4 : d.stage;
+  st = d; open = d.flag ? 4 : d.stage; showTeam();
   if (d.note) { const { place, message, username, password } = d.note; $("#place").textContent = $("#place2").textContent = place; $("#note").textContent = `"${message}"`; $("#cred").textContent = `ผู้ใช้     ${username}\nรหัสผ่าน  ${password}`; $("#d1").hidden = false; }
+  if (d.lockNo) $("#lockno").textContent = d.lockNo;
   $("#f3").hidden = !d.passwordOk; $("#f4").hidden = !d.pinOk;
   [d.passwordOk, d.pinOk, d.stage > 2].forEach((ok, i) => $(`[data-l="${i + 1}"]`).className = ok ? "ok" : "");
   if (d.me) {
     $("#keymsg").textContent = "";
-    $("#me").textContent = JSON.stringify(d.me, null, 1); $("#appr").hidden = !d.canApprove;
+    $("#who").textContent = d.sessions.length ? `${d.me.username} (${d.me.role})` : "ยังไม่ได้เข้าบัญชีไหน";
+    $("#sess").textContent = d.sessions.length > 1 ? "ล็อกอินค้างอยู่: " + d.sessions.slice(0, -1).join(", ") : ""; $("#logout").disabled = !d.sessions.length;
+    $("#mk").hidden = d.me.role !== "pilot"; $("#diarytext").textContent = d.diary;
+    $("#grants").replaceChildren(...d.accounts.map((u) => { const b = document.createElement("button"), has = u.role !== "member"; b.type = "button"; b.disabled = has; b.textContent = has ? `${u.username} เป็น flight_approver แล้ว` : `ให้สิทธิ์ flight_approver กับ ${u.username}`; b.onclick = () => attempt("#grantmsg", async () => { apply(await api("POST", "/api/grant", { username: u.username })); return `${u.username} ได้สิทธิ์แล้ว`; }); return b; }));
+    $("#permrows").replaceChildren(...d.perms.map((p) => { const r = document.createElement("tr"); if (p.username === d.me.username) r.className = "me"; r.append(...[`${p.username} (${p.role})`, ...p.can].map((x) => Object.assign(document.createElement("td"), { textContent: x }))); return r; }));
     $("#checks").replaceChildren(...d.checks.map((c) => { const e = document.createElement("div"); e.className = "lock" + (c.ok ? " ok" : ""); e.innerHTML = "<span></span><div><b></b><small></small></div>"; e.firstChild.textContent = c.ok ? "✓" : "✕"; e.querySelector("b").textContent = NAMES[c.id]; e.querySelector("small").textContent = c.ok ? "ผ่าน" : `ตอนนี้ ${c.now} ต้องเป็น ${c.need}`; return e; }));
   }
   if (d.log) { $("#log").replaceChildren(...d.log.map((x) => Object.assign(document.createElement("li"), { textContent: x }))); $("#decide").hidden = false; }
@@ -274,19 +296,19 @@ $("#peel").onclick = () => {
 form("#t1", async (v) => { const a = findSecret(v.p, v.g, v.A), t = $("#t2").elements; t.a.value = a; t.p.value = v.p; return `เจอแล้ว a = ${a} ส่งไปข้อ 2 ให้แล้ว`; });
 form("#t2", async (v) => { const S = powmod(v.B, v.a, v.p); $("#f1").elements.s.value = S; return `S = ${S} ส่งไปข้อ 3 ให้แล้ว`; });
 form("#f1", async (v) => {
-  const d = await api("POST", "/api/open", { s: v.s }); token = store.token = d.token; apply(d); show(1); reveal("#d1");
+  const d = await api("POST", "/api/open", { s: v.s, team: store.team }); token = store.token = d.token; apply(d); show(1); reveal("#d1");
   if (mode === "3d") { world.unlocked(); toast("ประตูรั้วเปิดแล้ว จำชื่อสถานที่กับรหัสผ่านไว้"); } return "เปิดได้แล้ว";
 });
 form("#f2", async (v) => { apply(await api("POST", "/api/password", v)); reveal("#f3"); return "ถูกต้อง"; });
 form("#f3", async (v) => { apply(await api("POST", "/api/pin", v)); reveal("#f4"); return "ถูกต้อง"; });
 form("#f4", async (v) => { apply(await api("POST", "/api/otp", v)); go(3); if (mode === "3d") { world.unlocked(); toast("ประตูห้องแล็บเปิดแล้ว ไปหยิบยาที่ตู้เย็น"); } return "ประตูเปิดแล้ว"; });
 $("#pad").append(...[..."123456789", "ลบ", "0"].map((k) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: k }); b.onclick = () => { const i = $("#f3").elements.pin; i.value = k === "ลบ" ? i.value.slice(0, -1) : (i.value + k).slice(0, 6); beep(700); }; return b; }));
-form("#f5", async (v) => {
-  let body; try { body = JSON.parse(v.json); } catch { beep(180, 140); throw new Error("JSON ไม่ถูกรูปแบบ ต้องเป็น {\"ชื่อช่อง\": \"ค่า\"}"); }
-  const was = st.canApprove, d = await api("PATCH", "/api/me", body); apply(d); if (!was && d.canApprove) reveal("#appr");
-  return !was && d.canApprove ? "ได้ตำแหน่งใหม่! ช่องโหว่: ระบบไม่ได้กันช่อง role" : "บันทึกแล้ว";
-});
-const act = (btn, msg, run) => $(btn).onclick = async () => { const m = $(msg); m.textContent = ""; m.className = "msg"; try { const ok = await run(); beep(520, 660, 780); m.textContent = ok || ""; m.className = "msg ok"; } catch (e) { m.textContent = e.message; } };
+const attempt = async (msg, run) => { const m = $(msg); m.textContent = ""; m.className = "msg"; try { const ok = await run(); beep(520, 660, 780); m.textContent = ok || ""; m.className = "msg ok"; } catch (e) { m.textContent = e.message; } };
+const act = (btn, msg, run) => $(btn).onclick = () => attempt(msg, run);
+form("#su", async (v) => { apply(await api("POST", "/api/su", v)); $("#su").reset(); $("#outmsg").textContent = $("#apprmsg").textContent = ""; if (st.me.role === "pilot") reveal("#mk"); return `เข้าเป็น ${st.me.username} แล้ว`; });
+form("#add", async (v) => { apply(await api("POST", "/api/useradd", v)); $("#add").reset(); return "สร้างแล้ว แต่บัญชีนี้ยังไม่มีสิทธิ์อะไรเพิ่ม"; });
+form("#rot", async (v) => shiftBack(v.text, v.n));
+act("#logout", "#outmsg", async () => { apply(await api("POST", "/api/logout", { all: true })); $("#su .msg").textContent = $("#apprmsg").textContent = ""; return "ออกครบทุกบัญชีแล้ว"; });
 act("#approve", "#apprmsg", async () => { apply(await api("POST", "/api/approve")); return "ระดับเป็น 3 แล้ว! ช่องโหว่: อนุมัติคำขอของตัวเองได้"; });
 form("#f6", async (v) => { apply(await api("POST", "/api/aircraft", v)); return "ใช่ลำนี้"; }); 
 act("#key", "#keymsg", async () => { apply(await api("POST", "/api/key")); if (mode === "3d") openPanel("เฮลิคอปเตอร์", ["#decide"]); else reveal("#decide", "start"); return "ได้กุญแจแล้ว"; });
@@ -326,10 +348,10 @@ function closePanel(silent) { if (dock.hidden) return; for (const [mark, el] of 
 $("#dockclose").onclick = () => closePanel();
 dock.addEventListener("pointerdown", (e) => { if (e.target === dock) closePanel(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !dock.hidden) closePanel(); });
-$("#file").onclick = () => openPanel("แฟ้มหลักฐาน", ["#d1", ...(open < 2 ? ["#sig"] : ["#field2"]), ...(open > 2 ? ["#air"] : [])]);
+$("#file").onclick = () => openPanel("แฟ้มหลักฐาน", ["#d1", ...(open < 2 ? ["#sig"] : ["#field2"]), ...(open > 2 ? ["#air", "#diary"] : [])]);
 document.querySelectorAll(".swap").forEach((b) => b.onclick = () => { closePanel(true); world?.stop(); $("#gatemsg").textContent = ""; $("#gate").hidden = false; $(`[data-mode="${mode}"]`).focus(); });
 document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = async () => {
-  const pick = b.dataset.mode, m = $("#gatemsg");
+  const pick = b.dataset.mode, m = $("#gatemsg"); if (!team()) return;
   if (pick === "3d" && !world) {
     m.textContent = "กำลังเตรียมฉาก 3D";
     try { const { createWorld } = await import("/3d/world.js"); world = createWorld({ state: () => ({ open, pass: !!st.passwordOk, dose, rights: !!st.checks && st.checks[0].ok && st.checks[1].ok }), takeDose: () => { dose = true; store.dose = 1; }, openPanel, isPanelOpen: () => !dock.hidden, toast }); }
@@ -339,7 +361,7 @@ document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = async () => 
   document.body.classList.toggle("m3", d3); $("#three").hidden = !d3;
   if (d3) world.start(); else { fit(); show(stage); scrollTo(0, 0); }
 });
-$('[data-mode="web"]').focus();
+showTeam(); if (store.team) $('[data-mode="web"]').focus(); else $("#teamname").focus();
 show(open); fit();
 </script>
 </body>
