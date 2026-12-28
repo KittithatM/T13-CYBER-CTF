@@ -197,12 +197,22 @@ async function run(line) {
   busy = false; bottom();
 }
 $("#ask").addEventListener("submit", (e) => { e.preventDefault(); const v = input.value; input.value = ""; run(v); });
+// Tab: เติมส่วนที่เหมือนกันก่อน ถ้ายังมีหลายชื่อให้แสดงรายการ
+function complete() {
+  const w = input.value.trimStart().split(/\s+/), last = w.pop(), cut = last.lastIndexOf("/") + 1, base = last.slice(0, cut), part = last.slice(cut), at = resolve(base || "."), onlyDir = w[0] === "cd";
+  const names = !w.length ? Object.keys(CMD) : at && !at.file && !(at.dir && locked(at.dir)) ? entries(at.dir).map((n) => Object.hasOwn(DIRS, n) ? n + "/" : n).filter((n) => !onlyDir || n.endsWith("/")) : [];
+  const hit = names.filter((x) => x.startsWith(part)), put = (x) => { input.value = [...w, base + x].join(" "); };
+  if (hit.length === 1) return put(hit[0] + (w.length ? "" : " "));
+  if (!hit.length) { beep(180); if (onlyDir && at?.dir) say(`ใน ${path(at.dir)} ไม่มีโฟลเดอร์ย่อย ลอง cd ../ แล้วกด Tab`, "tip"); return; }
+  let same = hit[0]; while (!hit.every((x) => x.startsWith(same))) same = same.slice(0, -1);
+  say("", "cmd").append(...ps1(), " " + input.value); say(hit.join("   "), "raw"); put(same);
+}
 input.addEventListener("keydown", (e) => {
   if (e.ctrlKey && e.key.toLowerCase() === "c" && input.selectionStart === input.selectionEnd) { e.preventDefault(); if (asking) { asking = null; input.type = "text"; } say("", "cmd").append(...ps1(), " " + input.value + "^C"); input.value = ""; moveTo(cwd); return; }
   if (asking) return;
   if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); out.replaceChildren(); }
   if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); back = Math.max(0, Math.min(typed.length, back + (e.key === "ArrowUp" ? -1 : 1))); input.value = typed[back] || ""; }
-  if (e.key === "Tab" && input.value && !e.shiftKey) { e.preventDefault(); const w = input.value.split(" "), last = w.pop(), cut = last.lastIndexOf("/") + 1, at = resolve(last.slice(0, cut) || "."), names = !w.length ? Object.keys(CMD) : at && !(at.dir && locked(at.dir)) ? entries(at.dir).map((n) => Object.hasOwn(DIRS, n) ? n + "/" : n) : [], hit = names.filter((x) => x.startsWith(last.slice(cut))); if (hit.length === 1) input.value = [...w, last.slice(0, cut) + hit[0]].join(" ") + (w.length ? "" : " "); else if (hit.length) say(hit.join("   "), "raw"); }
+  if (e.key === "Tab" && input.value && !e.shiftKey) { e.preventDefault(); complete(); }
 });
 $("#term").addEventListener("click", (e) => { if (!String(getSelection()) && e.target.tagName !== "BUTTON") input.focus(); });
 
