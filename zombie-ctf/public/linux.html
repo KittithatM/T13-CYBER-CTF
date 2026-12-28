@@ -21,7 +21,7 @@ button,header a{font:inherit;font-size:15px;font-weight:600;background:#33201c;c
 #bar li.on{color:var(--bone);font-weight:700;--fill:45%}#bar li.full{color:var(--bone);--fill:88%}
 #clock{font:700 20px var(--mono);color:var(--tape)}#clock.late{color:var(--blood)}
 #term{overflow:auto;padding:18px 28px;font-family:var(--mono);cursor:text}
-#term>div,#ask{max-width:1200px}#out>*,#paper>*{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+#term>div,#ask{max-width:1200px}#out>*{margin:0 0 4px;white-space:pre-wrap;overflow-wrap:anywhere}
 #out .cmd{margin-top:14px;color:var(--dim)}.cmd b,#ask b{color:var(--glow);font-weight:700}.cmd i,#ask i{color:var(--tape);font-style:normal;font-weight:700}#out .cmd{color:var(--bone)}
 .ok{color:var(--glow)}.bad{color:var(--blood)}.tip{color:var(--tape)}.big{font-size:28px;font-weight:700;line-height:1.35}.raw{color:var(--dim);font-size:15px}
 .text .rows{display:grid;grid-template-columns:max-content 1fr;gap:2px 22px}.rows b{color:var(--glow);font-weight:400}
@@ -29,13 +29,10 @@ button,header a{font:inherit;font-size:15px;font-weight:600;background:#33201c;c
 #ask{display:flex;gap:10px;margin-top:12px}#ask label{white-space:nowrap}#ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--bone);font:inherit;padding:0;caret-color:var(--tape)}
 .text .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 24px;justify-items:start}.text .long{display:block}.file{font:inherit;background:none;color:var(--bone);padding:0;border-radius:2px;text-align:left}.file:hover{background:none;text-decoration:underline;text-underline-offset:4px}.file.dir{color:var(--tape);font-weight:700}.file.img{color:#e79bb8}.file.lock{color:var(--dim)}
 #foot{background:#241615}#files{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 28px 0;font:16px/1.6 var(--mono);color:var(--dim)}
-#read{width:min(860px,calc(100% - 24px));max-height:82dvh;padding:0;border:1px solid #6b4a40;border-radius:8px;background:#0d0807;color:var(--bone);font:17px/1.65 var(--mono);box-shadow:0 18px 60px #000c}#read::backdrop{background:#0b0707b0}
-#read>div:first-child{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 6px 5px 16px;background:#33201c}#read h2{margin:0;font:15px var(--mono);color:#d8cdb8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#shut{background:none;font-size:18px;line-height:1.3}#shut:hover{background:#9c2219}
-#paper{padding:14px 18px 20px;min-height:220px}#paper .cmd{color:var(--bone)}#paper .cmd:last-child{margin-top:12px}#paper .big{font-size:inherit}.cur{display:inline-block;width:.6em;height:1.15em;margin-left:.5em;vertical-align:text-bottom;background:var(--bone);animation:cur 1.1s steps(1) infinite}@keyframes cur{50%{opacity:0}}
 #chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 28px 14px}#chips button{font:15px var(--mono);background:#0c665c;color:#fff}#chips button:hover{background:#0f7d70}#chips button.more{background:#33201c;color:var(--bone)}
 #boom{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;background:radial-gradient(circle at 50% 70%,#f2b90c,#c2411c 35%,#150d0c 75%)}#boom h2{font-size:64px;margin:0}#boom p{font-size:20px;margin:0 0 20px}
 @media(max-width:760px){header>div{padding:12px 16px}h1{font-size:32px}header p{font-size:15px;max-width:15em}header a{right:12px;top:12px}#bar{flex-wrap:wrap;padding:6px 14px}#bar ol{flex-basis:100%;justify-content:space-between;gap:4px}#bar li{font-size:15px;gap:6px}#term{padding:12px 16px}#chips{padding:8px 14px 12px}#files{padding:8px 14px 0}#ask label b,#ask label .c{display:none}.text .names{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.text .rows{gap:2px 12px}}
-@media(prefers-reduced-motion:reduce){header::after,#bar li::before{transition:none}.cur{animation:none}}
+@media(prefers-reduced-motion:reduce){header::after,#bar li::before{transition:none}}
 </style>
 </head>
 <body>
@@ -47,7 +44,6 @@ button,header a{font:inherit;font-size:15px;font-weight:600;background:#33201c;c
 <main id="term"><div id="out" class="text" aria-live="polite"></div>
   <form id="ask" autocomplete="off"><label for="in" id="ps1"></label><input id="in" spellcheck="false" autocapitalize="off" autocomplete="off"></form></main>
 <div id="foot"><div id="files" aria-label="ไฟล์ กดเพื่อเปิดอ่าน"></div><div id="chips" aria-label="คำสั่งที่ใช้ได้ตอนนี้"></div></div>
-<dialog id="read" aria-labelledby="fname"><div><h2 id="fname"></h2><button type="button" id="shut" aria-label="ปิด" title="ปิด (Esc)">✕</button></div><div id="paper" class="text"></div></dialog>
 <div id="boom" role="alertdialog" aria-labelledby="boomt" hidden><div><h2 id="boomt">หมดเวลา</h2><p>ระเบิดลงแล้ว ไม่มีใครออกจาก มทส. ได้</p><button id="again">เริ่มใหม่</button></div></div>
 <script>
 const $ = (q) => document.querySelector(q);
@@ -63,10 +59,10 @@ store.t0 ||= Date.now();
 
 function beep(...notes) { if (mute) return; try { ac ||= new AudioContext(); ac.resume(); notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .18); }); } catch {} }
 $("#snd").onclick = () => { mute = !mute; $("#snd").textContent = mute ? "เปิดเสียง" : "ปิดเสียง"; };
-let dest = out; // say() เขียนลงจอหลัก หรือลงหน้าต่างอ่านไฟล์
 const bottom = () => { $("#term").scrollTop = 1e9; };
-function say(text, cls = "") { const e = document.createElement("div"); e.className = cls; e.textContent = text; dest.append(e); bottom(); return e; }
+function say(text, cls = "") { const e = document.createElement("div"); e.className = cls; e.textContent = text; out.append(e); bottom(); return e; }
 function rows(list) { const e = say("", "rows"); for (const [a, b] of list) { const x = document.createElement("b"), y = document.createElement("span"); x.textContent = a; y.textContent = b; e.append(x, y); } bottom(); }
+const dhTable = (m) => { rows(["p", "g", "A", "B"].map((k) => [k, String(m[k]).padEnd(11) + DH_HELP[k]])); say("ต้องหาเพิ่ม", "tip"); rows(["a", "S"].map((k) => [k, "?".padEnd(11) + DH_HELP[k]])); };
 const good = (t) => { say(t, "ok"); beep(520, 660, 780); };
 async function api(method, url, body) {
   const r = await fetch(url, { method, body: body && JSON.stringify(body), headers: token ? { Authorization: "Bearer " + token } : {} }), d = await r.json();
@@ -96,7 +92,7 @@ function chips() {
   $("#files").replaceChildren(path() + ":", ...entries(cwd).map(entry));
   const home = "stage" + Math.min(open, 3), here = cwd.startsWith(home), go = "cd ~/" + Object.keys(DIRS).find((d) => d.startsWith(home));
   $("#chips").replaceChildren(...[...(here ? NEXT[step()] : [go]), "hint", "ls", "help"].map((c, i, a) => { const b = document.createElement("button"); b.type = "button"; b.textContent = LABEL[c] || c; if (i >= a.length - 3) b.className = "more";
-    b.onclick = () => { if (c.endsWith(" ")) { input.value = c; input.focus(); } else { run(c); if (matchMedia("(pointer:fine)").matches) input.focus(); } }; return b; }));
+    b.onclick = () => { if (c.endsWith(" ") && !asking) { input.value = c; input.focus(); } else press(c); }; return b; }));
 }
 
 // ---------- ไฟล์: มีให้เห็นเฉพาะที่ปลดล็อกแล้ว ----------
@@ -122,21 +118,18 @@ const files = () => ({
   "briefing.txt": () => { say("ด่าน 1: ถอดรหัส 2 ชั้น หาว่าต้องไปที่ไหน"); rows([["base64 -d signal.txt", "ถอดชั้นนอก"], ["crack p g A", "หาเลขลับ a"], ["modpow B a p", "คำนวณ S"], ["open S", "เปิดชั้นใน"]]); },
   "clip.txt": () => say('ดร.บุญ 03:10: "เชื้อหลุดทั้ง มทส. อีก 2 ชั่วโมงจะโดนทิ้งระเบิด\nไปเอายาในห้องแล็บ แล้วขึ้นเฮลิคอปเตอร์หนีออกมา!"', "say"),
   "signal.txt": () => { say(signal, "raw"); copyable(signal); say("ข้อความของ ดร.คณิน ห่อไว้ 2 ชั้น", "tip"); },
-  ...((store.peeled || open > 1) && signal && { "dh_handshake.log": () => { const m = JSON.parse(unbase64(signal)); rows(["p", "g", "A", "B"].map((k) => [k, m[k]])); say("A = g^a mod p\nS = B^a mod p", "raw"); } }),
+  ...((store.peeled || open > 1) && signal && { "dh_handshake.log": () => { const m = JSON.parse(unbase64(signal)); dhTable(m); } }),
   ...(st.note && { "door.conf": () => { say("ประตูห้องแล็บต้องใช้ครบ 3 อย่าง"); rows([["login", "รหัสผ่าน (สิ่งที่รู้)"], ["pin", "เลขจากสถานที่จริง"], ["otp", "เลขจากมือถือ (สิ่งที่มี)"]]); } }),
   ...(st.note && { "note.txt": () => { say(st.note.place, "big"); say(`"${st.note.message}"`); rows([["ผู้ใช้", st.note.username], ["รหัสผ่าน", st.note.password]]); } }),
   ...(st.passwordOk && { "map.txt": () => say(`ไปที่ ${st.note.place} หาหมุดในกรงแดงขาว\nต่อเลข 3 ชุด ชุดละ 2 หลัก\n 1. เลขท้ายของรหัสหมุด\n 2. จำนวนแถบแดงบนราวทั้ง 4 ด้าน\n 3. เลขท้ายของปีบนป้าย\nดูจากนอกกรง ห้ามปีนหรือจับ`, "map") }),
   ...(st.checks && { "profile.json": () => say(JSON.stringify(st.me, null, 2)), "policy.conf": () => { say("# ขึ้นเครื่องได้เมื่อผ่านครบ 3 ข้อ", "raw"); rows(st.checks.map((c) => [c.id, c.need])); } }),
-  ...(st.stage > 2 && { "heli.jpg": () => { const i = new Image(); i.alt = "เฮลิคอปเตอร์สีแดงขาวจอดอยู่ในสนามหญ้า"; i.onload = bottom; i.src = "/photo.jpg"; dest.append(i); say("ไปดูเครื่องลำนี้ แล้วต่อรหัสแบบ 0000-X00\n 1. เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง\n 2. ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน\nดูจากพื้น ห้ามปีนหรือเปิดฝา", "map"); } }),
+  ...(st.stage > 2 && { "heli.jpg": () => { const i = new Image(); i.alt = "เฮลิคอปเตอร์สีแดงขาวจอดอยู่ในสนามหญ้า"; i.onload = bottom; i.src = "/photo.jpg"; out.append(i); say("ไปดูเครื่องลำนี้ แล้วต่อรหัสแบบ 0000-X00\n 1. เลข 4 หลักใต้ชื่อรุ่น ที่หางเครื่อง\n 2. ตัวอักษรใหญ่กับเลข บนฝาวงกลมอีกด้าน\nดูจากพื้น ห้ามปีนหรือเปิดฝา", "map"); } }),
   ...(st.log && { "log.txt": () => say(st.log.join("\n")) }), ...(st.flag && { "flag.txt": () => say(st.flag, "ok big") }),
 });
-function copyable(text) { const b = document.createElement("button"); b.type = "button"; b.textContent = "คัดลอก"; b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "คัดลอกแล้ว"; } catch { b.textContent = "คัดลอกไม่ได้ ลากเลือกข้อความแทน"; } }; dest.append(b); bottom(); }
-// กดชื่อไฟล์แล้วเด้งอ่านได้เลย
-function entry(n) { const b = document.createElement("button"), d = Object.hasOwn(DIRS, n); b.type = "button"; b.className = "file" + (d ? locked(n) ? " lock" : " dir" : n.endsWith(".jpg") ? " img" : ""); b.textContent = n + (d ? "/" : ""); b.onclick = () => d ? run("cd ~/" + n) : read(n); return b; }
-function read(n) { const f = files()[n]; if (!f) return; $("#fname").textContent = `team@sut-quarantine: ${path()}`; $("#paper").replaceChildren(); dest = $("#paper"); try { say("", "cmd").append(...ps1(), ` cat ${PLACE[n] === cwd ? "" : `~/${PLACE[n]}/`}${n}`); f(); say("", "cmd").append(...ps1(), Object.assign(document.createElement("span"), { className: "cur" })); } finally { dest = out; } $("#read").showModal(); $("#read").scrollTop = 0; beep(700); }
-$("#shut").onclick = () => $("#read").close();
-$("#read").addEventListener("click", (e) => { if (e.target === $("#read")) $("#read").close(); });
-$("#read").addEventListener("close", () => { if (matchMedia("(pointer:fine)").matches) input.focus(); });
+function copyable(text) { const b = document.createElement("button"); b.type = "button"; b.textContent = "คัดลอก"; b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "คัดลอกแล้ว"; } catch { b.textContent = "คัดลอกไม่ได้ ลากเลือกข้อความแทน"; } }; out.append(b); bottom(); }
+// กดชื่อไฟล์แล้วพิมพ์ cat ให้ในจอเลย (ตอนกำลังถามรหัสผ่าน ปุ่มจะไม่ทำงาน)
+function press(c) { if (!asking) run(c); if (asking || matchMedia("(pointer:fine)").matches) input.focus(); }
+function entry(n) { const b = document.createElement("button"), d = Object.hasOwn(DIRS, n); b.type = "button"; b.className = "file" + (d ? locked(n) ? " lock" : " dir" : n.endsWith(".jpg") ? " img" : ""); b.textContent = n + (d ? "/" : ""); b.onclick = () => press(d ? "cd ~/" + n : `cat ${PLACE[n] === cwd ? "" : `~/${PLACE[n]}/`}${n}`); return b; }
 const need = (n) => { if (open < n) throw new Error(`ยังใช้ไม่ได้ ต้องผ่านด่าน ${n - 1} ก่อน`); };
 const arg = (v, how) => { if (!v) throw new Error("ใส่ให้ครบ เช่น " + how); return v; };
 
@@ -162,7 +155,7 @@ const CMD = {
   hint: () => { const s = step(), n = hintAt[s] || 0; say(HINT[s][n], "tip"); hintAt[s] = (n + 1) % HINT[s].length; if (HINT[s].length > 1) say(`คำใบ้ ${n + 1}/${HINT[s].length}`, "raw"); },
   clear: () => out.replaceChildren(),
   reset: () => { ask("ความคืบหน้าจะหายหมด พิมพ์ yes เพื่อเริ่มใหม่", false, (v) => { if (v !== "yes") return say("ยกเลิก"); store.clear(); location.reload(); }); },
-  base64: (a, b) => { if (a !== "-d" || resolve(b || "")?.file !== "signal.txt") throw new Error("ลอง base64 -d signal.txt"); const m = JSON.parse(unbase64(signal)); say(`cipher ${m.cipher}\nkey    ${m.key}\ndata   ${m.data.slice(0, 40)}...`, "raw"); rows(["p", "g", "A", "B"].map((k) => [k, m[k]])); store.peeled = 1; chips(); say("ชั้นนอกเปิดแล้ว เก็บเลขไว้ใน dh_handshake.log ต่อไปพิมพ์ crack p g A", "tip"); },
+  base64: (a, b) => { if (a !== "-d" || resolve(b || "")?.file !== "signal.txt") throw new Error("ลอง base64 -d signal.txt"); const m = JSON.parse(unbase64(signal)); say(`cipher ${m.cipher}\nkey    ${m.key}\ndata   ${m.data.slice(0, 40)}...`, "raw"); dhTable(m); store.peeled = 1; chips(); say("ชั้นนอกเปิดแล้ว เก็บเลขไว้ใน dh_handshake.log ต่อไปพิมพ์ crack p g A", "tip"); },
   crack: (p, g, A) => { arg(A, "crack 23 5 8"); const a = findSecret(p, g, A); good(`เจอแล้ว a = ${a}`); say(`ต่อไปหา S: modpow B ${a} ${p}`, "tip"); },
   modpow: (B, a, p) => { arg(p, "modpow 19 6 23"); const S = powmod(B, a, p); good(`S = ${S}`); say(`พิมพ์ open ${S}`, "tip"); },
   open: async (s) => { if (open > 1) throw new Error("เปิดไปแล้ว ดูใน note.txt"); const d = await api("POST", "/api/open", { s: arg(s, "open 12345") }); token = store.token = d.token; apply(d); good("เปิดได้แล้ว! ปลดล็อกโฟลเดอร์ stage2_auth"); say("ไปต่อ: cd ~/stage2_auth", "tip"); },
@@ -222,7 +215,7 @@ setInterval(() => {
   if (open > 3 || !$("#boom").hidden) return;
   const s = Math.max(0, 7200 - Math.floor((Date.now() - store.t0) / 1000)), two = (n) => String(n).padStart(2, "0");
   $("#clock").textContent = `${s / 3600 | 0}:${two((s / 60 | 0) % 60)}:${two(s % 60)}`; $("#clock").classList.toggle("late", s < 600);
-  if (!s) { $("#read").close(); beep(110, 80, 60, 45); $("#boom").hidden = false; $("#again").focus(); }
+  if (!s) { beep(110, 80, 60, 45); $("#boom").hidden = false; $("#again").focus(); }
 }, 1000);
 
 (async () => {

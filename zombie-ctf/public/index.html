@@ -102,7 +102,7 @@ section{padding:26px 0 70px}.goalline{font-size:20px;margin:0}
 .place{font-size:40px;font-weight:700;line-height:1.25;margin:0 0 6px}
 ol{margin:0;padding-left:22px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.sheet button.quiet{background:#3a2a25}
-#nums{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px;font:700 18px Consolas,monospace}#nums dt{color:var(--serum)}#nums dd{margin:0;user-select:all}
+#nums{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 12px;font:700 18px Consolas,monospace}#nums dt{color:var(--serum)}#nums dd{margin:0;user-select:all}#nums .what{grid-column:2;user-select:auto;font:400 15px/1.4 Kanit,"Leelawadee UI",sans-serif;color:var(--soft);margin-bottom:6px}
 .lamps{display:flex;gap:8px;margin-bottom:14px}.lamps i{flex:1;height:8px;border-radius:4px;background:var(--rule)}.lamps i.ok{background:#1f9b86}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.pad button{background:#3a2a25;font:700 22px Consolas,monospace;padding:10px 0}.sheet .pad button:hover:enabled{background:#543c35}
 .code{font:700 30px Consolas,monospace;letter-spacing:.35em;text-align:center}
@@ -133,7 +133,7 @@ ol{margin:0;padding-left:22px}
     <div class="sheet" id="sig"><h3>ข้อความที่ดักได้ <small>ห่อไว้ 2 ชั้น</small></h3>
       <pre id="signal" tabindex="0">กำลังโหลด</pre>
       <div class="pair"><button id="peel">ถอด Base64</button><button id="copy" class="quiet">คัดลอก</button></div>
-      <div id="peeled" hidden><p style="margin:14px 0 6px"><b>ชั้นนอกเปิดแล้ว</b> จดเลขในตารางไปใช้ต่อ</p><dl id="nums"></dl><details><summary>ดูข้อความเต็ม</summary><pre id="inner" style="margin:8px 0 0"></pre></details></div>
+      <div id="peeled" hidden><p style="margin:14px 0 6px"><b>ชั้นนอกเปิดแล้ว</b> จดเลขในตารางไปใช้ต่อ</p><dl id="nums"></dl><p style="margin:0 0 12px"><b>a</b> คือเลขลับของฝ่ายแรก และ <b>S</b> คือกุญแจร่วม สองตัวนี้ต้องหาเอง</p><details><summary>ดูข้อความเต็ม</summary><pre id="inner" style="margin:8px 0 0"></pre></details></div>
       <details style="margin-top:14px"><summary>คำใบ้ 1: ชั้นนอก</summary><p>มีแต่ A-Z a-z 0-9 + / แบบนี้คือ Base64 กดปุ่ม ถอด Base64</p></details>
       <details><summary>คำใบ้ 2: ชั้นใน</summary><p>ล็อกด้วย AES กุญแจมาจาก Diffie-Hellman ที่ใช้เลขเล็กเกินไป หา a ที่ g^a mod p = A แล้ว S = B^a mod p</p></details>
       <details><summary>คำใบ้ 3: ใช้เครื่องคิดเลข</summary><p>ใส่ p, g, A ในข้อ 1 จะได้ a แล้วใส่ B ในข้อ 2 จะได้ S</p></details></div>
@@ -268,7 +268,7 @@ document.querySelectorAll("[data-s],[data-go]").forEach((b) => b.onclick = () =>
 $("#copy").onclick = async () => { const t = $("#signal").textContent; try { await navigator.clipboard.writeText(t); } catch { getSelection().selectAllChildren($("#signal")); document.execCommand("copy"); } $("#copy").textContent = "คัดลอกแล้ว"; setTimeout(() => $("#copy").textContent = "คัดลอก", 1500); };
 $("#peel").onclick = () => {
   const m = JSON.parse(unbase64($("#signal").textContent));
-  $("#nums").replaceChildren(...["p", "g", "A", "B"].flatMap((k) => [Object.assign(document.createElement("dt"), { textContent: k }), Object.assign(document.createElement("dd"), { textContent: m[k] })]));
+  $("#nums").replaceChildren(...["p", "g", "A", "B"].flatMap((k) => [Object.assign(document.createElement("dt"), { textContent: k }), Object.assign(document.createElement("dd"), { textContent: m[k] }), Object.assign(document.createElement("dd"), { className: "what", textContent: DH_HELP[k] })]));
   $("#inner").textContent = JSON.stringify(m, null, 1); $("#peeled").hidden = false; beep(520, 660, 780); reveal("#peeled");
 };
 form("#t1", async (v) => { const a = findSecret(v.p, v.g, v.A), t = $("#t2").elements; t.a.value = a; t.p.value = v.p; return `เจอแล้ว a = ${a} ส่งไปข้อ 2 ให้แล้ว`; });

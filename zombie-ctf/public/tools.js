@@ -12,3 +12,12 @@ function powmod(b, e, p) {
   b = BigInt(whole(b, "B")); e = BigInt(whole(e, "a")); p = BigInt(whole(p, "p")); if (p < 2n) throw new Error("p ต้องมากกว่า 1");
   let r = 1n; for (b %= p; e; e >>= 1n) { if (e & 1n) r = r * b % p; b = b * b % p; } return String(r);
 }
+// คำอธิบายตัวแปร Diffie-Hellman ใช้ทั้งโหมดเว็บ 3D และ Linux
+const DH_HELP = {
+  p: "จำนวนเฉพาะ ใช้เป็นตัวหารเอาเศษ (mod)",
+  g: "เลขฐาน ใช้ยกกำลัง",
+  A: "เลขที่ฝ่ายแรกส่งให้อีกฝ่าย = g^a mod p",
+  B: "เลขที่ฝ่ายที่สองส่งกลับ = g^b mod p",
+  a: "เลขลับของฝ่ายแรก ไม่มีใครส่งมา ต้องหาเอง",
+  S: "กุญแจร่วม = B^a mod p ใช้เปิดชั้นใน",
+};
