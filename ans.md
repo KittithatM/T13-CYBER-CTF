@@ -1,400 +1,319 @@
-# Operation: SURANAREE ZERO (2027) - เฉลยและแนวคิด
+# Operation: SURANAREE ZERO v4.0 — เฉลยและแนวคิด
 
-เอกสารนี้สรุปวิธีผ่านทั้ง 3 ด่าน พร้อมเหตุผลและคำสั่งที่ใช้ได้จริงในหน้า CTF
+เอกสารนี้อ้างอิง logic ปัจจุบันใน `index.html` รุ่น v4.0 ไม่ใช่เฉลยรุ่นก่อนหน้า
 
-## ภาพรวม
+## สรุปคำตอบ
 
-| ด่าน | หัวข้อ | สิ่งสำคัญ | Flag |
-|---|---|---|---|
-| 1 | Cryptography | เลือก packet_C.msg และคำนวณ DH shared secret | `FLAG{SUT_CRYP70_DH_V3R1F13D}` |
-| 2 | Entity Authentication | PIN + backup passphrase + location code + RFC 6238 TOTP | `FLAG{MFA_RFC6238_L0C4T10N}` |
-| 3 | Authorization | ส่งมอบใบรับรองชีวภาพและลงนาม JWT ใหม่ด้วย HS256 | `FLAG{JWT_AUTHZ_M4ST3R}` |
-| สุดท้าย | Extraction | RBAC + MLS + ABAC + Rule-based ต้องผ่านพร้อมกัน | `FLAG{SURANAREE_ZERO_EXTRACTED_2027}` |
+| ด่าน | ค่าหลัก | Flag |
+|---|---|---|
+| 1: Cryptography | Packet จริง `packet_B.msg`, DH key `31656`, PIN `7394` | `FLAG{SUT_CRY_DH_S1GN4L_V3R1F13D}` |
+| 2: Entity Authentication | CLUE-1 `GNSS-004`, Base32 secret `KNKVILK2IVJE6LJSGAZDOLKNIZAQ` | `FLAG{MFA_GNSS004_C0NF1RM3D}` |
+| 3: Authorization | CLUE-2 `AS350B`, HS256 secret `MEDEVAC-AS350B` | `FLAG{AUTHZ_AS350B_M4ST3R}` |
+| Final | ส่ง manifest ไป `secure_vault` และผ่าน policy | `FLAG{SURANAREE_ZERO_EXTRACTED_2027}` |
+
+> TOTP เป็นรหัส 6 หลักที่เปลี่ยนทุก 30 วินาที จึงไม่มีค่าคงที่ในเอกสารนี้
 
 ---
 
-## Stage 1: SHA-256, HMAC และ Diffie-Hellman
+## Stage 1 — ตรวจลายเซ็นและ Diffie-Hellman
 
-### แนวคิด
-
-1. ตรวจรายการ packet ทั้งหมดด้วย SHA-256 และ HMAC-SHA256 ของกุญแจ HQ:
-   `HQ-CMD-ALPHA-SIGN-KEY-2027`
-2. Packet ที่ถูกต้องทั้งสองรายการคือ packet_C.msg เท่านั้น
-3. คำนวณ Diffie-Hellman shared secret ด้วยข้อมูลใน `dh_handshake.log`
-4. ถอด Base64 และ XOR แบบ UTF-8 ด้วย shared secret
-
-คำสั่งเริ่มต้น:
+### 1. หา public key ของ HQ จาก radio log
 
 ```text
-cd stage1_crypto
-ls -la
-cat briefing.txt
+cd ~/stage1_crypto
+cat radio_intercept.log | grep HQ-CMD-ALPHA
+```
+
+เลือกบรรทัด `AUTH_OK` ที่มี `KEY-ID: HQ-CMD-ALPHA-2027` ไม่ใช้ค่าจากบรรทัด Rogue Node:
+
+```text
+HQ_PUB_B = 12931
+```
+
+อ่านพารามิเตอร์และ public key ของฝั่งผู้เล่น:
+
+```text
+cat dh_params.txt
+```
+
+ค่าที่ใช้คือ `p = 46337`, `g = 5`, `survivor_private_a = 1357` และ `survivor_public_A = 14595`.
+
+### 2. ตรวจ packet ก่อนถอดรหัส
+
+```text
 verify --all
-cat dh_handshake.log
-show-clue 1
-cat .radio_notes
 ```
 
-### ค่าที่ใช้คำนวณ
+ผลที่ถูกต้องคือ:
 
-จากไฟล์ `dh_handshake.log`:
+- `packet_A.msg` — signature/hash mismatch; เป็นซองหลอก แม้ถอดได้ก็มี PIN กับดัก
+- `packet_B.msg` — `[VALID - HQ VERIFIED]`; เป็นซองจาก HQ ที่เชื่อถือได้
+- `packet_C.msg` — unknown sender; ห้ามเชื่อ
 
-```text
-p = 1009
-g = 11
-HQ_PUBLIC_A = 430
-survivor_private_b = 248
-```
+### 3. คำนวณ DH shared key แล้วถอดซองจริง
 
-เบาะแสภาพใน `show-clue 1` ให้ค่า `B248` จึงได้ `b = 248`
-
-คำนวณใน Python:
+สูตรคือ `K = B^a mod p` โดยใช้ค่า HQ public key ที่ตรวจสอบแล้ว:
 
 ```python
-p = 1009
-A = 430
-b = 248
-S = pow(A, b, p)
-print(S)
+pow(12931, 1357, 46337)
+```
+
+ได้ `K = 31656`. ถอดเฉพาะ packet ที่ผ่านการตรวจ:
+
+```text
+decrypt packet_B.msg --key 31656
+```
+
+ข้อความที่ได้ระบุ:
+
+```text
+EVAC_PIN=7394
+STAGE1_FLAG=FLAG{SUT_CRY_DH_S1GN4L_V3R1F13D}
+```
+
+ไป Stage 2:
+
+```text
+cd ~/stage2_auth
+```
+
+### แนวคิดสำคัญ
+
+การถอดรหัสที่สำเร็จไม่ได้แปลว่าข้อความน่าเชื่อถือ ต้องตรวจ signature ก่อนนำ PIN ไปใช้ด้วย ในเกมนี้การตรวจที่ชื่อ “SHA-256 Signature” เป็นกลไกจำลองด้วย SHA-256 ของข้อความที่มี prefix `HQ-CMD-ALPHA:` ไม่ใช่ HMAC หรือ digital signature แบบ production.
+
+---
+
+## Stage 2 — กู้คืน MFA URI และสร้าง TOTP
+
+ด่านนี้ใช้ 3 ปัจจัย: PIN, location clue และ TOTP โดยต้องกู้ URI จาก fragment ก่อน
+
+### 1. กู้ URI prefix จาก Fragment A
+
+```text
+cat mfa_frag_A.b64 | rev | b64decode
 ```
 
 ผลลัพธ์:
 
 ```text
-S = 49
+otpauth://totp/SURANAREE-ZERO:ops@sut-evac-hub?secret=
 ```
 
-ถอด packet_C.msg ด้วย shared secret เป็นเลขฐานสิบในรูป UTF-8:
+### 2. กู้ secret ครึ่งแรกจาก Fragment B
+
+หา ROT13 string ใน log:
 
 ```text
-decrypt packet_C.msg --key 49
+cat mfa_frag_B.log | grep FRAG_B_ROT13
 ```
 
-เนื้อหาที่ถูกถอดได้มี:
+ถอด ROT13 (แทน `<ROT13_VALUE>` ด้วยค่าจากบรรทัด log):
 
 ```text
-EVAC_PIN=8427
-STAGE1_FLAG=FLAG{SUT_CRYP70_DH_V3R1F13D}
+echo <ROT13_VALUE> | rot13
 ```
 
-หลังผ่านด่าน ให้เข้า Stage 2:
+ผลลัพธ์ที่ถูกต้องคือ:
 
 ```text
-cd ../stage2_auth
+KNKVILK2IVJE6L
 ```
 
-### สิ่งที่ควรสังเกต
-
-- SHA-256 ใช้ตรวจว่า payload ถูกแก้ไขหรือไม่
-- HMAC-SHA256 ใช้ยืนยันว่าข้อความมาจากผู้ส่งที่รู้กุญแจร่วม
-- การซ้ำทั้งสองเงื่อนไขช่วยกรอง packet A/B/D เหลือ packet C
-- DH shared secret ไม่ได้ออกจากลับทั้งสองฝั่งโดยตรง:
-  ฝั่งผู้เล่นใช้ public key ของ HQ และ private key ของตนในการคำนวณ
-
----
-
-## Stage 2: 4-Factor MFA และ RFC 6238 TOTP
-
-### ค่าจากแต่ละปัจจัย
-
-#### 1. EVAC_PIN
-
-ได้จาก Stage 1:
-
-```text
-8427
-```
-
-#### 2. BACKUP_PASS
-
-อ่านไฟล์ซ่อนและถอดหลายชั้น:
+### 3. กู้ secret ครึ่งหลังจากไฟล์ซ่อน Fragment C
 
 ```text
 ls -la
-cat survivor_note.enc
+cat .mfa_frag_C.bak | xor-hex --key 7394
 ```
 
-รูปแบบที่ฝังอยู่คือ:
+ผลลัพธ์:
 
 ```text
-Base64 -> Hex -> Reverse
+JSGAZDOLKNIZAQ
 ```
 
-คำตอบที่ได้หลังถอดและคืนลำดับตัวอักษรคือ:
+ต่อครึ่งแรกและครึ่งหลังเข้าด้วยกัน:
 
 ```text
-BACKUP_PASS=HELIPAD-ZERO
+KNKVILK2IVJE6LJSGAZDOLKNIZAQ
 ```
 
-ปัจจัยที่กรอกคือเฉพาะค่าหลังเครื่องหมาย `=`:
+ตรวจสอบกับ policy:
 
 ```text
-HELIPAD-ZERO
+echo KNKVILK2IVJE6LJSGAZDOLKNIZAQ | sha256sum
 ```
 
-#### 3. Location Code
+ค่า SHA-256 ต้องขึ้นต้นด้วย `dedc310e` ตาม `SECRET_SHA256_PREFIX` ใน `mfa_policy.conf`.
 
-ดูเบาะแสจุดที่ 2:
+### 4. ประกอบ URI และสร้าง QR
+
+ใช้พารามิเตอร์ issuer, algorithm, digits และ period จาก `mfa_policy.conf`:
 
 ```text
+render-qr "otpauth://totp/SURANAREE-ZERO:ops@sut-evac-hub?secret=KNKVILK2IVJE6LJSGAZDOLKNIZAQ&issuer=SUT-CTF-2027&algorithm=SHA1&digits=6&period=30"
+```
+
+สแกน QR ด้วย Google Authenticator, Authy หรือแอป TOTP ที่รองรับ จากนั้นใช้รหัส 6 หลักปัจจุบัน
+
+### 5. ยืนยันตัวตน
+
+เบาะแสสถานที่จุดที่ 1:
+
+```text
+show-clue 1
+```
+
+รหัสคือ `GNSS-004`. ใช้ PIN จาก Stage 1 และ TOTP สด:
+
+```text
+auth --pin 7394 --clue GNSS-004 --otp <LIVE_6_DIGIT_TOTP>
+```
+
+หรือพิมพ์ `auth` แล้วตอบ prompt ตามลำดับ PIN, CLUE-1 และ TOTP. อย่าลองสุ่มรหัส: กรอกผิดติดกัน 3 ครั้งจะล็อกคำสั่ง `auth` 20 วินาที.
+
+เมื่อผ่านจะได้:
+
+```text
+FLAG{MFA_GNSS004_C0NF1RM3D}
+```
+
+---
+
+## Stage 3 — JWT, Authorization และ Bell-LaPadula
+
+### 1. ตรวจ policy และเบาะแส
+
+```text
+cd ~/stage3_authz
+ls -la
+cat policy.rules
+cat .emergency_override.conf
 show-clue 2
 ```
 
-รหัสคือ:
+CLUE-2 คือ `AS350B`. จาก secret template ในไฟล์ซ่อน:
 
 ```text
-E-09
+JWT_SECRET = MEDEVAC-AS350B
 ```
 
-#### 4. Live TOTP
-
-อ่านไฟล์ซ่อน:
+`submit-cert` ต้องทำเพื่อให้ `certVerified` เป็นจริง:
 
 ```text
-cat .totp_seed.enc
+submit-cert bio_scan.cert
 ```
 
-นำ Base64 blob ไปถอดจนได้อาร์กิวเมนต์ OTP URI และ secret:
+### 2. ลงนาม JWT ใหม่ด้วย HS256
 
-```text
-otpauth://totp/SURANAREE-ZERO:survivor@sut?secret=KRSXG5CTMVRXEZLU&issuer=SURANAREE-ZERO&digits=6&period=30
-```
-
-Base32 secret คือ:
-
-```text
-KRSXG5CTMVRXEZLU
-```
-
-สามารถเพิ่มเข้า Google Authenticator/Authy/Microsoft Authenticator หรือใช้ RFC 6238 ได้
-
-ตัวอย่างกับ oathtool:
-
-```text
-oathtool --totp -b KRSXG5CTMVRXEZLU
-```
-
-ในหน้า CTF ใช้คำสั่ง:
-
-```text
-totp-qr KRSXG5CTMVRXEZLU
-```
-
-TOTP เปลี่ยนทุก 30 วินาที ดังนั้น ans.md ไม่มีตัวเลขคงที่ให้กรอก
-
-### คำสั่ง MFA
-
-แทน `<LIVE_OTP>` ด้วย 6 หลักล่าสุด:
-
-```text
-auth --pin 8427 --pass HELIPAD-ZERO --clue E-09 --otp <LIVE_OTP>
-```
-
-หรือใช้ wizard:
-
-```text
-auth
-```
-
-แล้วกรอกตามขั้นตอน:
-
-```text
-8427
-HELIPAD-ZERO
-E-09
-<LIVE_OTP>
-```
-
-ระบบยอมรับ TOTP ของช่วงเวลาปัจจุบันและช่วงก่อน/หลังอย่างละ 1 step (`±30` วินาที)
-
-หลังผ่าน Stage 2 จะได้:
-
-```text
-FLAG{MFA_RFC6238_L0C4T10N}
-```
-
-จากนั้น:
-
-```text
-cd ../stage3_authz
-ls -la
-```
-
----
-
-## Stage 3: Authorization และ JWT Hardening
-
-### แนวคิด
-
-เอกสาร authorization พบเงื่อนไขทั้ง 5 ด้าน:
-
-1. RBAC: role ต้องเป็น `FLIGHT_OPS` หรือ `COMMANDER`
-2. MLS: clearance ต้องเป็น `SECRET` หรือ `TOP_SECRET`
-3. ABAC: `bio_status` ต้องเป็น `NEGATIVE`
-4. ABAC: `zone` ต้องเป็น `HELIPAD_ZONE`
-5. Rule-based: evac token ถูกต้อง พร้อม JWT signature HS256 และ timer ยังไม่หมด
-
-### อ่านนโยบาย
-
-```text
-cat acl_matrix.txt
-cat policy.rules
-cat session.jwt
-cat bio_scan.cert
-cat audit_log.txt
-ls -la
-```
-
-### 1. Bio certificate
-
-ไฟล์ `bio_scan.cert` มีค่า Hex จากลำดับ:
-
-```text
-SUT-CLEAR-2027
-```
-
-ถอด Hex ใน CyberChef หรือแปลงเองได้ค่า:
-
-```text
-SUT-CLEAR-2027
-```
-
-ส่งใบรับรอง:
-
-```text
-submit-cert bio_scan.cert --code SUT-CLEAR-2027
-```
-
-คำสั่งนี้ตั้ง `bio_status = NEGATIVE`
-
-### 2. หา secret ของ JWT
-
-อ่านไฟล์ซ่อน:
-
-```text
-cat .jwt_secret.bak
-```
-
-รูปแบบคือ:
-
-```text
-Base64 -> Reverse
-```
-
-ต่อจากขั้นตอนนี้ได้:
-
-```text
-sut-medevac-2027
-```
-
-นี่เป็น hardcoded secret จึงเป็น CWE-798 ในบริบทของระบบ
-
-### 3. สร้าง HS256 JWT ใหม่
-
-เปิด `jwt.io` และคัดลอก JWT เดิมจาก:
+ดูโทเคนตั้งต้น:
 
 ```text
 cat session.jwt
 ```
 
-แก้ไข payload ให้ใช้ claim ดังนี้:
+นำ JWT ไปแก้และ sign ด้วย HS256 ที่ jwt.io (หรือใช้ DEMO GUIDE สำหรับการสาธิต) โดยใช้ secret `MEDEVAC-AS350B`. ให้คงค่า token และ zone ที่ได้จาก session เดิมไว้ และกำหนด claims อย่างน้อยดังนี้:
 
 ```json
 {
   "sub": "ops@sut-evac-hub",
   "role": "FLIGHT_OPS",
-  "clearance": "SECRET",
+  "mls": "SECRET",
   "bio_status": "NEGATIVE",
+  "aircraft": "AS350B",
   "zone": "HELIPAD_ZONE",
   "evac_token": "EVAC-S2-994A"
 }
 ```
 
-ค่า `iat` และ `exp` ให้ jwt.io หรือระบบสร้างอัตโนมัติ โดย:
-
-- `iat` เป็นเวลาปัจจุบัน
-- `exp` ต้องอยู่หลัง `iat`
-
-ใน jwt.io:
-
-1. แก้ header ให้เป็น `HS256`
-2. วาง secret `sut-medevac-2027`
-3. ตรวจให้ signature ถูกต้อง
-4. คัดลอก JWT ทั้งบรรทัด
-
-ภายในหน้านี้ไม่ควรใช้ `alg: none` เพราะระบบจะบล็อกโดยตรง
-
-ส่ง JWT ใหม่เข้า session:
+Header ต้องระบุ `alg: HS256`; `alg: none` ถูกปฏิเสธ. ส่ง JWT ที่ sign แล้วกลับเข้าเกม:
 
 ```text
-set-token <NEW_HS256_JWT>
+set-token <SIGNED_HS256_JWT>
+authz-check
 ```
 
-ตรวจ policy:
+การอ่าน `evac_manifest.secret` จะผ่านเมื่อ JWT ถูกต้อง, role เป็น `FLIGHT_OPS`/`COMMANDER` และ `mls` เป็น `SECRET`/`TOP_SECRET`:
+
+```text
+cat evac_manifest.secret
+```
+
+### 3. ส่งออก manifest ไปยังระดับชั้นที่ถูกต้อง
+
+เนื้อหา manifest จัดชั้นเป็น `SECRET` จึงต้องส่งไปยัง `secure_vault` ซึ่งเป็นปลายทางระดับเดียวกัน:
+
+```text
+export-manifest secure_vault
+```
+
+ห้ามส่งไป `public_drop` เพราะเป็นการเขียนข้อมูลระดับ SECRET ลงพื้นที่ UNCLASSIFIED (Bell-LaPadula *-Property / No Write Down).
+
+ตรวจเงื่อนไขทั้ง 8 ข้อให้เป็น `PASS`:
 
 ```text
 authz-check
 ```
 
-ทุกข้อควรแสดง `PASS`
+เงื่อนไขที่ตรวจ ได้แก่:
 
-ขอการอพยพ:
+1. JWT signature เป็น HS256 และถูกต้อง
+2. RBAC role เป็น `FLIGHT_OPS` หรือ `COMMANDER`
+3. MLS clearance เป็น `SECRET` หรือ `TOP_SECRET`
+4. ส่งใบรับรองด้วย `submit-cert bio_scan.cert`
+5. `bio_status` เป็น `NEGATIVE`
+6. `aircraft` ตรงกับ CLUE-2 คือ `AS350B`
+7. `zone` เป็น `HELIPAD_ZONE`, token เป็น `EVAC-S2-994A` และเวลายังเหลือ
+8. ส่ง manifest ไป `secure_vault` สำเร็จ
+
+ขออพยพ:
 
 ```text
 request-extract
 ```
 
-เมื่อผ่านเงื่อนไขจะได้:
+ผลสำเร็จจะให้:
 
 ```text
-Stage 3: FLAG{JWT_AUTHZ_M4ST3R}
+Stage 3: FLAG{AUTHZ_AS350B_M4ST3R}
 Final:  FLAG{SURANAREE_ZERO_EXTRACTED_2027}
 ```
 
 ---
 
-## ชุดคำสั่งโซลูชันที่ย่อที่สุด
+## ลำดับคำสั่งฉบับย่อ
+
+`<LIVE_6_DIGIT_TOTP>` และ `<SIGNED_HS256_JWT>` เป็นค่าที่ต้องสร้างในขณะเล่น:
 
 ```text
-cd stage1_crypto
+cd ~/stage1_crypto
+cat radio_intercept.log | grep HQ-CMD-ALPHA
 verify --all
-decrypt packet_C.msg --key 49
-cd ../stage2_auth
-auth --pin 8427 --pass HELIPAD-ZERO --clue E-09 --otp <LIVE_OTP>
-cd ../stage3_authz
-submit-cert bio_scan.cert --code SUT-CLEAR-2027
-cat .jwt_secret.bak
-cat session.jwt
-set-token <NEW_HS256_JWT>
+decrypt packet_B.msg --key 31656
+cd ~/stage2_auth
+cat mfa_frag_A.b64 | rev | b64decode
+cat mfa_frag_B.log | grep FRAG_B_ROT13
+echo <ROT13_VALUE> | rot13
+ls -la
+cat .mfa_frag_C.bak | xor-hex --key 7394
+echo KNKVILK2IVJE6LJSGAZDOLKNIZAQ | sha256sum
+render-qr "otpauth://totp/SURANAREE-ZERO:ops@sut-evac-hub?secret=KNKVILK2IVJE6LJSGAZDOLKNIZAQ&issuer=SUT-CTF-2027&algorithm=SHA1&digits=6&period=30"
+show-clue 1
+auth --pin 7394 --clue GNSS-004 --otp <LIVE_6_DIGIT_TOTP>
+cd ~/stage3_authz
+ls -la
+show-clue 2
+submit-cert bio_scan.cert
+set-token <SIGNED_HS256_JWT>
+cat evac_manifest.secret
+export-manifest secure_vault
 authz-check
 request-extract
 ```
 
----
+## ข้อสังเกตเพื่อการเรียนรู้
 
-## บทเรียนด้านความปลอดภัย
-
-### Cryptography
-
-- ต้องตรวจ integrity และ authenticity ก่อนใช้ข้อมูล
-- SHA-256 เป็น checksum ไม่ได้พิสูจน์ผู้ส่ง
-- HMAC หรือ digital signature จึงจำเป็นสำหรับ authenticity
-- Diffie-Hellman ช่วยสร้าง shared secret โดยไม่ส่ง secret ทั่วไปผ่านช่องสัญญาณ
-
-### Authentication
-
-- MFA หลายปัจจัยทำให้โจมตีเพียงรหัสผ่านหรือปัจจัยใดปัจจัยหนึ่งไม่ได้ผลทั้งหมด
-- TOTP เปลี่ยนรอบเป็นระยะและต้องใช้เวลาอุปกรณ์ที่ตรงกัน
-- Secret ที่ใช้สร้าง TOTP ต้องเก็บอย่างปลอดภัย ไม่ฝังในไฟล์สาธารณะ
-
-### Authorization
-
-- การผ่าน authentication ไม่เท่ากับมีสิทธิ์ทำทุกอย่าง
-- แต่ละโมเดลควรทำงานร่วมกัน:
-  - RBAC กำหนดสิทธิ์ตามบทบาท
-  - MLS กำหนดระดับข้อมูลและผู้รับ
-  - ABAC พิจารณา attribute ของผู้ใช้และบริบท
-  - Rule-based กำหนดเงื่อนไขการอนุญาตเฉพาะ
-- HS256 ต้องใช้ secret ที่แข็งแรงและเก็บนอกโค้ด/ไฟล์สำรอง
-- ไม่อนุญาตอัลกอริทึม `alg: none`
-- JWT เป็น access credential ไม่ควรเก็บ secret ฝั่งผู้ใช้
+- Stage 1 แสดงให้เห็นว่า confidentiality (ถอดรหัสได้) ไม่เท่ากับ authenticity (ผู้ส่งเชื่อถือได้)
+- Stage 2 ใช้ RFC 4648 Base32 และ RFC 6238 TOTP พร้อม rate limit; secret ที่ประกอบได้คือ `KNKVILK2IVJE6LJSGAZDOLKNIZAQ`
+- Stage 3 ใช้ HS256 JWT และ policy หลายชั้น พร้อม Bell-LaPadula: No Read Up และ No Write Down
+- ค่านี้เป็นกลไกจำลองที่ฝังอยู่ใน client-side HTML เพื่อการเรียนรู้เท่านั้น ไม่ควรใช้เป็นระบบยืนยันตัวตนหรือ authorization จริง เพราะผู้เล่นสามารถตรวจดู source และ secrets ได้
