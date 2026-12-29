@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Operation: SURANAREE ZERO (2027) — v3.0 Medium Difficulty</title>
+  <title>Operation: SURANAREE ZERO (2027) — v3.2 CPE CTF Terminal</title>
+  <!-- Google Fonts: JetBrains Mono & IBM Plex Sans Thai -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
 
   <style>
     /* =====================================================================
-       DESIGN TOKENS & RESET (PRESERVED FROM v2.7)
+       DESIGN TOKENS & RESET
        ===================================================================== */
     :root {
       --bg-obsidian: #080c08;
@@ -65,6 +66,9 @@
     ::-webkit-scrollbar-thumb { background: #1d4227; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #2b663b; }
 
+    /* =====================================================================
+       APP SHELL (TOP TMUX BAR + TERMINAL BODY + BOTTOM QUICK BAR)
+       ===================================================================== */
     #app {
       display: flex;
       flex-direction: column;
@@ -74,9 +78,6 @@
       z-index: 1;
     }
 
-    /* =====================================================================
-       TOP TMUX-STYLE STATUS BAR
-       ===================================================================== */
     #top-bar {
       background: var(--bg-status);
       border-bottom: 1px solid var(--border-dim);
@@ -105,7 +106,7 @@
       padding: 3px 8px;
       border-radius: 4px;
       font-weight: 700;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
     }
 
     .stage-track {
@@ -141,7 +142,6 @@
       border-radius: 4px;
     }
     .status-meta strong { color: var(--cyan); }
-    .status-meta .hint-count { color: var(--amber); }
 
     .timer-box {
       font-weight: 700;
@@ -214,7 +214,7 @@
     .p-user { color: var(--green); font-weight: 700; }
     .p-sep { color: var(--text-dim); }
     .p-path { color: var(--cyan); font-weight: 600; }
-    .p-cmd { color: #ffffff; font-weight: 500; }
+    .p-cmd { color: #ffffff; font-weight: 500; word-break: break-all; }
 
     .c-green { color: var(--green); }
     .c-muted { color: var(--text-dim); }
@@ -263,6 +263,7 @@
       padding: 1px 5px;
       border-radius: 3px;
       font-size: 0.92em;
+      overflow-wrap: anywhere;
     }
 
     .copy-box {
@@ -305,7 +306,7 @@
     }
     .ext-link:hover { color: var(--green); border-bottom-color: var(--green); }
 
-    /* Tables */
+    /* Clean HTML Terminal Tables */
     .term-table-wrap { overflow-x: auto; margin: 6px 0; }
     table.term-table {
       width: 100%;
@@ -370,12 +371,13 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
     #active-prompt { white-space: nowrap; font-size: 13.5px; }
+    #active-prompt.mfa-prompt { white-space: normal; }
     #cmd-input {
       flex: 1;
-      min-width: 120px;
+      min-width: 140px;
       background: transparent;
       border: none;
       outline: none;
@@ -386,7 +388,7 @@
     }
 
     /* =====================================================================
-       BOTTOM QUICK COMMAND PILL BAR (NEUTRAL — NO SPOILERS)
+       BOTTOM QUICK COMMAND PILL BAR (NEUTRAL, ZERO SPOILERS)
        ===================================================================== */
     #quick-bar {
       background: var(--bg-status);
@@ -397,6 +399,7 @@
       gap: 6px;
       overflow-x: auto;
       flex-shrink: 0;
+      scrollbar-width: thin;
     }
     .quick-label { font-size: 11px; color: var(--text-dim); font-weight: 700; white-space: nowrap; margin-right: 4px; }
     .quick-pill {
@@ -413,9 +416,10 @@
     }
     .quick-pill:hover { border-color: var(--green); color: var(--green); background: rgba(51, 255, 102, 0.12); }
     .quick-pill.accent { border-color: rgba(77, 225, 255, 0.45); color: var(--cyan); }
+    .quick-pill.danger { border-color: rgba(255, 77, 77, 0.45); color: var(--red); }
 
     /* =====================================================================
-       MODALS (FIELD CLUE, QR CODE, PRESENTER DEMO GUIDE)
+       MODALS (FIELD CLUES & PRESENTER DEMO GUIDE)
        ===================================================================== */
     .modal-backdrop {
       position: fixed;
@@ -428,6 +432,8 @@
       justify-content: center;
       padding: 16px;
     }
+    /* Keep clue modal stacked above DEMO GUIDE when launched from guide */
+    #clue-modal { z-index: 220; }
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%;
@@ -451,7 +457,7 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .modal-title { font-size: 13px; font-weight: 700; color: var(--green); }
+    .modal-title { font-size: 13px; font-weight: 700; color: var(--green); word-break: break-word; }
     .modal-body {
       padding: 14px 16px;
       overflow-y: auto;
@@ -467,8 +473,48 @@
       border-radius: 4px;
       font-family: var(--font-mono);
       cursor: pointer;
+      white-space: nowrap;
     }
     .modal-close:hover { border-color: var(--red); color: var(--red); }
+
+    .upload-fallback {
+      border: 1px dashed var(--amber);
+      background: #101610;
+      border-radius: 6px;
+      padding: 16px;
+      text-align: center;
+      margin: 8px 0;
+    }
+    .upload-label {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 14px;
+      background: rgba(77, 225, 255, 0.14);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .upload-label:hover { background: rgba(77, 225, 255, 0.28); }
+
+    details.spoiler-box {
+      margin-top: 12px;
+      background: #0e1610;
+      border: 1px solid var(--border-dim);
+      border-radius: 6px;
+      padding: 8px 12px;
+    }
+    details.spoiler-box summary {
+      cursor: pointer;
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+    }
 
     .guide-step {
       display: flex;
@@ -534,7 +580,7 @@
     <!-- TOP TMUX-STYLE STATUS BAR -->
     <header id="top-bar">
       <div class="bar-group">
-        <span class="brand-pill glow">SURANAREE-ZERO :: v3.0 [MEDIUM]</span>
+        <span class="brand-pill glow">SURANAREE-ZERO :: v3.2</span>
         <div class="stage-track" aria-label="Stage progression">
           <span id="badge-s1" class="stage-badge active">[1:CRYPTO]</span>
           <span class="stage-arrow">→</span>
@@ -551,8 +597,6 @@
           <span>ROLE: <strong id="hud-role">SURVIVOR</strong></span>
           <span>|</span>
           <span>MLS: <strong id="hud-mls">UNCLASSIFIED</strong></span>
-          <span>|</span>
-          <span>HINTS: <strong id="hud-hints" class="hint-count">0</strong></span>
         </div>
         <div id="hud-timer" class="timer-box" title="Remaining extraction window">02:00:00</div>
         <button id="btn-sfx" class="ctrl-btn" type="button">SFX: ON</button>
@@ -579,14 +623,14 @@
       </form>
     </main>
 
-    <!-- BOTTOM QUICK-COMMAND PILL BAR (NO SPOILERS) -->
+    <!-- BOTTOM QUICK-COMMAND PILL BAR (NEUTRAL, ZERO SPOILERS) -->
     <footer id="quick-bar">
       <span class="quick-label">QUICK CMD:</span>
       <div id="quick-pills" style="display:flex; gap:6px; align-items:center;"></div>
     </footer>
   </div>
 
-  <!-- FIELD CLUE & QR MODAL -->
+  <!-- FIELD CLUE MODAL (WITH OFFLINE FILE UPLOAD FALLBACK) -->
   <div id="clue-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -601,7 +645,7 @@
   <div id="guide-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card wide">
       <div class="modal-header">
-        <span class="modal-title">PRESENTER ONLY :: DEMO GUIDE (Hide/remove before live CTF competition)</span>
+        <span class="modal-title">[PRESENTER / DEMO DAY ONLY] :: DEMO GUIDE — SURANAREE-ZERO v3.2</span>
         <button class="modal-close" type="button" onclick="closeModal('guide-modal')">ESC / CLOSE</button>
       </div>
       <div id="guide-modal-body" class="modal-body"></div>
@@ -650,28 +694,30 @@
     })();
 
     /* =====================================================================
-       2. PURE-JS REAL CRYPTOGRAPHY (OFFLINE-SAFE FOR file:// & HTTPS)
+       2. PURE-JS OFFLINE CRYPTOGRAPHY (100% REAL STANDARDS)
           - FIPS 180-4 SHA-256
-          - HMAC-SHA256 (for real HS256 JWT)
-          - SHA-1 & HMAC-SHA1 (for real RFC 6238 TOTP)
-          - RFC 4648 Base32 Decode
+          - RFC 2104 HMAC-SHA256
+          - FIPS 180-4 SHA-1 & RFC 2104 HMAC-SHA1
+          - RFC 4648 Base32 Encode / Decode
+          - RFC 6238 TOTP (6 digits, 30s, SHA1)
           - BigInt Diffie-Hellman modPow
-          - UTF-8 Base64, Base64URL, Hex helpers
+          - Real UTF-8 XOR-Hex
        ===================================================================== */
-    const textEnc = new TextEncoder();
-    const textDec = new TextDecoder('utf-8', { fatal: false });
+    const _enc = new TextEncoder();
+    const _dec = new TextDecoder('utf-8', { fatal: false });
+    const B32_ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-    function utf8ToBytes(str) { return textEnc.encode(str); }
-    function bytesToUtf8(bytes) { return textDec.decode(bytes); }
+    function utf8ToBytes(str) { return _enc.encode(String(str)); }
+    function bytesToUtf8(bytes) { return _dec.decode(bytes); }
 
     function bytesToHex(bytes) {
-      let hex = '';
-      for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
-      return hex;
+      let out = '';
+      for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+      return out;
     }
 
     function hexToBytes(hexStr) {
-      const clean = String(hexStr).replace(/\s+/g, '');
+      const clean = String(hexStr).trim().replace(/\s+/g, '');
       if (!/^[0-9a-fA-F]*$/.test(clean) || clean.length % 2 !== 0) return null;
       const out = new Uint8Array(clean.length / 2);
       for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
@@ -684,35 +730,50 @@
       return btoa(bin);
     }
 
-    function base64ToBytes(b64) {
-      const clean = String(b64).replace(/\s+/g, '');
-      const bin = atob(clean);
-      const out = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-      return out;
-    }
-
-    function bytesToBase64Url(bytes) {
+    function base64UrlEncodeBytes(bytes) {
       return bytesToBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
-    function base64UrlToBytes(b64u) {
-      let b64 = String(b64u).replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      return base64ToBytes(b64);
+    function base64UrlEncodeStr(str) {
+      return base64UrlEncodeBytes(utf8ToBytes(str));
     }
 
-    function strToBase64(s) { return bytesToBase64(utf8ToBytes(s)); }
-    function strToBase64Url(s) { return bytesToBase64Url(utf8ToBytes(s)); }
-    function strToHex(s) { return bytesToHex(utf8ToBytes(s)); }
+    function base64UrlDecodeBytes(b64u) {
+      const s = String(b64u).replace(/-/g, '+').replace(/_/g, '/');
+      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) return null;
+      const padLen = (4 - (s.length % 4)) % 4;
+      const padded = s + '='.repeat(padLen);
+      try {
+        const bin = atob(padded);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      } catch (e) {
+        return null;
+      }
+    }
 
-    function base32ToBytes(input) {
-      const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    function base32Encode(strOrBytes) {
+      const bytes = typeof strOrBytes === 'string' ? utf8ToBytes(strOrBytes) : new Uint8Array(strOrBytes);
+      let bits = 0, value = 0, out = '';
+      for (let i = 0; i < bytes.length; i++) {
+        value = (value << 8) | bytes[i];
+        bits += 8;
+        while (bits >= 5) {
+          out += B32_ALPHA[(value >>> (bits - 5)) & 31];
+          bits -= 5;
+        }
+      }
+      if (bits > 0) out += B32_ALPHA[(value << (5 - bits)) & 31];
+      return out;
+    }
+
+    function base32Decode(input) {
       const clean = String(input).toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
       let bits = 0, value = 0;
       const out = [];
       for (let i = 0; i < clean.length; i++) {
-        const idx = alphabet.indexOf(clean[i]);
+        const idx = B32_ALPHA.indexOf(clean[i]);
         if (idx === -1) return null;
         value = (value << 5) | idx;
         bits += 5;
@@ -724,7 +785,9 @@
       return new Uint8Array(out);
     }
 
-    // Exact FIPS 180-4 SHA-256
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    function rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
+
     const SHA256_K = new Uint32Array([
       0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
       0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
@@ -736,27 +799,22 @@
       0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
     ]);
 
-    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-    function rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
-
     function sha256Bytes(msg) {
       const data = typeof msg === 'string' ? utf8ToBytes(msg) : new Uint8Array(msg);
-      const len = data.length;
-      const bitLen = len * 8;
-      const paddedLen = Math.ceil((len + 9) / 64) * 64;
+      const bitLen = data.length * 8;
+      const paddedLen = Math.ceil((data.length + 9) / 64) * 64;
       const padded = new Uint8Array(paddedLen);
       padded.set(data);
-      padded[len] = 0x80;
-      const view = new DataView(padded.buffer);
-      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
-      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      padded[data.length] = 0x80;
+      const dv = new DataView(padded.buffer);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
 
       let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
       let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
       const w = new Uint32Array(64);
-
       for (let i = 0; i < paddedLen; i += 64) {
-        for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+        for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
         for (let t = 16; t < 64; t++) {
           const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
           const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
@@ -770,63 +828,34 @@
           const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
           const maj = (a & b) ^ (a & c) ^ (b & c);
           const temp2 = (S0 + maj) >>> 0;
-          h = g; g = f; f = e; e = (d + temp1) >>> 0;
-          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0; d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
         }
         h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
         h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
       }
-
       const out = new Uint8Array(32);
       const ov = new DataView(out.buffer);
       [h0, h1, h2, h3, h4, h5, h6, h7].forEach((val, idx) => ov.setUint32(idx * 4, val, false));
       return out;
     }
 
-    function sha256Hex(msg) { return bytesToHex(sha256Bytes(msg)); }
+    function sha256Hex(str) { return bytesToHex(sha256Bytes(str)); }
 
-    function hmacBytes(hashFn, blockSize, keyInput, msgInput) {
-      let key = typeof keyInput === 'string' ? utf8ToBytes(keyInput) : new Uint8Array(keyInput);
-      const msg = typeof msgInput === 'string' ? utf8ToBytes(msgInput) : new Uint8Array(msgInput);
-      if (key.length > blockSize) key = hashFn(key);
-      const paddedKey = new Uint8Array(blockSize);
-      paddedKey.set(key);
-      const oPad = new Uint8Array(blockSize);
-      const iPad = new Uint8Array(blockSize);
-      for (let i = 0; i < blockSize; i++) {
-        oPad[i] = paddedKey[i] ^ 0x5c;
-        iPad[i] = paddedKey[i] ^ 0x36;
-      }
-      const inner = new Uint8Array(blockSize + msg.length);
-      inner.set(iPad);
-      inner.set(msg, blockSize);
-      const innerHash = hashFn(inner);
-      const outer = new Uint8Array(blockSize + innerHash.length);
-      outer.set(oPad);
-      outer.set(innerHash, blockSize);
-      return hashFn(outer);
-    }
-
-    function hmacSha256Bytes(key, msg) { return hmacBytes(sha256Bytes, 64, key, msg); }
-    function hmacSha256Hex(key, msg) { return bytesToHex(hmacSha256Bytes(key, msg)); }
-
-    // Exact FIPS 180-4 SHA-1 (for RFC 6238 TOTP)
     function sha1Bytes(msg) {
       const data = typeof msg === 'string' ? utf8ToBytes(msg) : new Uint8Array(msg);
-      const len = data.length;
-      const bitLen = len * 8;
-      const paddedLen = Math.ceil((len + 9) / 64) * 64;
+      const bitLen = data.length * 8;
+      const paddedLen = Math.ceil((data.length + 9) / 64) * 64;
       const padded = new Uint8Array(paddedLen);
       padded.set(data);
-      padded[len] = 0x80;
-      const view = new DataView(padded.buffer);
-      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
-      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      padded[data.length] = 0x80;
+      const dv = new DataView(padded.buffer);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
 
       let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
       const w = new Uint32Array(80);
       for (let i = 0; i < paddedLen; i += 64) {
-        for (let t = 0; t < 16; t++) w[t] = view.getUint32(i + t * 4, false);
+        for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
         for (let t = 16; t < 80; t++) w[t] = rotl(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
         let a = h0, b = h1, c = h2, d = h3, e = h4;
         for (let t = 0; t < 80; t++) {
@@ -846,24 +875,46 @@
       return out;
     }
 
-    function hmacSha1Bytes(key, msg) { return hmacBytes(sha1Bytes, 64, key, msg); }
+    function hmacBytes(hashFn, blockSize, keyBytes, msgBytes) {
+      let key = keyBytes instanceof Uint8Array ? keyBytes : utf8ToBytes(keyBytes);
+      const msg = msgBytes instanceof Uint8Array ? msgBytes : utf8ToBytes(msgBytes);
+      if (key.length > blockSize) key = hashFn(key);
+      const padded = new Uint8Array(blockSize);
+      padded.set(key);
+      const oPad = new Uint8Array(blockSize);
+      const iPad = new Uint8Array(blockSize);
+      for (let i = 0; i < blockSize; i++) {
+        oPad[i] = padded[i] ^ 0x5c;
+        iPad[i] = padded[i] ^ 0x36;
+      }
+      const inner = new Uint8Array(blockSize + msg.length);
+      inner.set(iPad);
+      inner.set(msg, blockSize);
+      const innerHash = hashFn(inner);
+      const outer = new Uint8Array(blockSize + innerHash.length);
+      outer.set(oPad);
+      outer.set(innerHash, blockSize);
+      return hashFn(outer);
+    }
 
-    // RFC 6238 TOTP (SHA-1, 6 digits, 30-second window)
-    function computeTOTP(base32Secret, offsetSteps = 0) {
-      const key = base32ToBytes(base32Secret);
-      const counter = Math.floor(Date.now() / 30000) + offsetSteps;
+    function hmacSha256Bytes(keyBytes, msgBytes) { return hmacBytes(sha256Bytes, 64, keyBytes, msgBytes); }
+    function hmacSha1Bytes(keyBytes, msgBytes) { return hmacBytes(sha1Bytes, 64, keyBytes, msgBytes); }
+
+    function computeTOTP(base32Secret, offsetBuckets = 0) {
+      const key = base32Decode(base32Secret);
+      if (!key) return '000000';
+      const counter = Math.floor(Date.now() / 30000) + offsetBuckets;
       const msg = new Uint8Array(8);
       let tmp = counter;
       for (let i = 7; i >= 0; i--) { msg[i] = tmp & 0xff; tmp = Math.floor(tmp / 256); }
-      const hmac = hmacSha1Bytes(key, msg);
-      const offset = hmac[hmac.length - 1] & 0x0f;
-      const binCode = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) | ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
-      return String(binCode % 1000000).padStart(6, '0');
+      const mac = hmacSha1Bytes(key, msg);
+      const off = mac[mac.length - 1] & 0x0f;
+      const code = ((mac[off] & 0x7f) << 24) | ((mac[off + 1] & 0xff) << 16) | ((mac[off + 2] & 0xff) << 8) | (mac[off + 3] & 0xff);
+      return String(code % 1000000).padStart(6, '0');
     }
 
     function getTOTPRemaining() { return 30 - (Math.floor(Date.now() / 1000) % 30); }
 
-    // Diffie-Hellman BigInt modular exponentiation
     function modPow(base, exp, mod) {
       let b = BigInt(base) % BigInt(mod);
       let e = BigInt(exp);
@@ -877,127 +928,167 @@
       return res;
     }
 
-    function xorBytes(dataBytes, keyStr) {
-      const keyBytes = utf8ToBytes(keyStr);
-      const out = new Uint8Array(dataBytes.length);
-      for (let i = 0; i < dataBytes.length; i++) out[i] = dataBytes[i] ^ keyBytes[i % keyBytes.length];
-      return out;
+    function xorEncryptToHex(plaintext, key) {
+      const data = utf8ToBytes(plaintext);
+      const kb = utf8ToBytes(key);
+      const out = new Uint8Array(data.length);
+      for (let i = 0; i < data.length; i++) out[i] = data[i] ^ kb[i % kb.length];
+      return bytesToHex(out);
     }
 
-    // Real HS256 JWT signing
+    function xorDecryptFromHex(hexStr, key) {
+      const bytes = hexToBytes(hexStr);
+      if (!bytes) return null;
+      const kb = utf8ToBytes(key);
+      if (kb.length === 0) return null;
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] ^ kb[i % kb.length];
+      return bytesToUtf8(out);
+    }
+
     function signJwtHS256(payloadObj, secret) {
-      const headerB64 = strToBase64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-      const payloadB64 = strToBase64Url(JSON.stringify(payloadObj));
-      const signingInput = `${headerB64}.${payloadB64}`;
-      const sigB64 = bytesToBase64Url(hmacSha256Bytes(secret, signingInput));
-      return `${signingInput}.${sigB64}`;
+      const h = base64UrlEncodeStr(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+      const p = base64UrlEncodeStr(JSON.stringify(payloadObj));
+      const sig = base64UrlEncodeBytes(hmacSha256Bytes(utf8ToBytes(secret), utf8ToBytes(`${h}.${p}`)));
+      return `${h}.${p}.${sig}`;
     }
 
     /* =====================================================================
-       3. CHALLENGE DATA (COMPUTED DYNAMICALLY AT RUNTIME)
+       3. DYNAMIC CHALLENGE PARAMETERS & REAL SUT FIELD CLUES
+       (Single source of truth: edit CLUE1_IMG_NAME / CLUE2_IMG_NAME to
+        switch between SVG placeholders and JPG field photos everywhere)
        ===================================================================== */
-    // Stage 1: Diffie-Hellman + SHA-256 + Base64(XOR)
-    const DH_P = 1009n;
-    const DH_G = 11n;
-    const HQ_PRIV_A = 173n; // Secret (never printed in player files!)
-    const SURVIVOR_PRIV_B = 248n; // Extracted digits from Field Clue #1 ("B248")
-    const HQ_PUBLIC_A = modPow(DH_G, HQ_PRIV_A, DH_P);
-    const SURVIVOR_PUBLIC_B = modPow(DH_G, SURVIVOR_PRIV_B, DH_P);
-    const DH_SHARED_S = String(modPow(HQ_PUBLIC_A, SURVIVOR_PRIV_B, DH_P));
-    const HQ_SIGN_LABEL = 'HQ-CMD-ALPHA-SIGN-KEY-2027';
+    // Stage 1: BigInt Diffie-Hellman + SHA-256 + XOR-Hex
+    const DH_P = 46337n;
+    const DH_G = 5n;
+    const SURVIVOR_PRIV_A = 1357n;
+    const HQ_PRIV_B = 2941n; // Hidden from player files
+    const SURVIVOR_PUB_A = modPow(DH_G, SURVIVOR_PRIV_A, DH_P);
+    const HQ_PUB_B = modPow(DH_G, HQ_PRIV_B, DH_P);
+    const DH_SECRET = String(modPow(HQ_PUB_B, SURVIVOR_PRIV_A, DH_P));
 
     const STAGE1_PLAINTEXT = [
       '=== HQ EVACUATION DISPATCH [VERIFIED] ===',
       'TO: Last Survivors inside SUT Quarantine Zone',
-      'COORDINATES: Public Checkpoint #2 (Sector E / Helipad Approach)',
-      'EVAC_PIN=8427',
-      'STAGE1_FLAG=FLAG{SUT_CRYP70_DH_V3R1F13D}',
-      'ACTION: Proceed to ~/stage2_auth and complete 4-factor MFA.'
+      'COORDINATES: SUT Public Field CLUE-1',
+      '  -> หมุดพิกัด GNSS ปูนล้อมรั้วเหล็กขาว-แดง พื้นที่สาธารณะริมสระน้ำ มทส.',
+      'EVAC_PIN=7394',
+      'STAGE1_FLAG=FLAG{SUT_CRY_DH_S1GN4L_V3R1F13D}',
+      'ACTION: Proceed to ~/stage2_auth and verify MFA with EVAC_PIN + CLUE-1 + RFC 6238 TOTP.'
     ].join('\n');
 
-    const PKT_C_B64 = bytesToBase64(xorBytes(utf8ToBytes(STAGE1_PLAINTEXT), DH_SHARED_S));
-    const PKT_A_B64 = bytesToBase64(xorBytes(utf8ToBytes('DECOY_SIGNAL::TAMPERED_DATA::TRAP_GATE'), '0000'));
-    const PKT_B_B64 = bytesToBase64(xorBytes(utf8ToBytes('ROGUE_NODE::FAKE_EXTRACTION_COORDS'), '9999'));
-    const PKT_D_B64 = bytesToBase64(xorBytes(utf8ToBytes('EXPIRED_DISPATCH::TIMESTAMP_2025'), '1234'));
+    const PKT_B_HEX = xorEncryptToHex(STAGE1_PLAINTEXT, DH_SECRET);
+    const PKT_B_SIG = sha256Hex('HQ-CMD-ALPHA:' + PKT_B_HEX);
+    const PKT_A_HEX = xorEncryptToHex('DECOY_SIGNAL::TAMPERED_PAYLOAD_DO_NOT_TRUST', 'XXXX');
+    const PKT_C_HEX = xorEncryptToHex('ROGUE_BANDIT::FAKE_EVAC_TRAP', '9999');
 
     const PACKETS = {
       'packet_A.msg': {
-        sender: 'HQ-CMD-ALPHA@RESCUE-NET (SPOOFED)',
-        timestamp: '2027-12-28T16:10:00Z',
-        payloadB64: PKT_A_B64,
-        declaredSha256: sha256Hex(PKT_A_B64 + '_TAMPERED'),
-        declaredSig: hmacSha256Hex(HQ_SIGN_LABEL, PKT_A_B64 + '_TAMPERED'),
-        note: 'Hash ไม่ตรงกับ PAYLOAD_B64 (ข้อมูลถูกดัดแปลงระหว่างทาง)'
+        sender: 'UNKNOWN-NODE-04 (spoofed HQ)',
+        cipherHex: PKT_A_HEX,
+        declaredSig: sha256Hex('HQ-CMD-ALPHA:' + PKT_A_HEX + '_TAMPERED'),
+        trustReason: 'hash_mismatch',
+        note: 'SHA-256 ไม่ตรงกับ Signature ที่แนบมา (ข้อมูลถูกดัดแปลงระหว่างทาง)'
       },
       'packet_B.msg': {
-        sender: 'ROGUE-BANDIT-99',
-        timestamp: '2027-12-28T16:12:00Z',
-        payloadB64: PKT_B_B64,
-        declaredSha256: sha256Hex(PKT_B_B64),
-        declaredSig: hmacSha256Hex('UNKNOWN-ROGUE-KEY', PKT_B_B64),
-        note: 'Signature ไม่ตรงกับกุญแจของ HQ (ผู้ส่งไม่น่าเชื่อถือ)'
+        sender: 'HQ-CMD-ALPHA@RESCUE-NET',
+        cipherHex: PKT_B_HEX,
+        declaredSig: PKT_B_SIG,
+        trustReason: 'verified',
+        note: 'SHA-256 และ HQ Signature ถูกต้องตรงตาม hq_pubkey.pem'
       },
       'packet_C.msg': {
-        sender: 'HQ-CMD-ALPHA@RESCUE-NET',
-        timestamp: '2027-12-28T16:15:00Z',
-        payloadB64: PKT_C_B64,
-        declaredSha256: sha256Hex(PKT_C_B64),
-        declaredSig: hmacSha256Hex(HQ_SIGN_LABEL, PKT_C_B64),
-        note: 'SHA-256 และ HQ Signature ถูกต้อง 100% (ซองสัญญาณจริง!)'
-      },
-      'packet_D.msg': {
-        sender: 'HQ-RELAY-OLD',
-        timestamp: '2025-01-01T00:00:00Z',
-        payloadB64: PKT_D_B64,
-        declaredSha256: sha256Hex(PKT_D_B64),
-        declaredSig: hmacSha256Hex('EXPIRED-KEY-2025', PKT_D_B64),
-        note: 'Timestamp หมดอายุและ Signature ไม่ตรงกับกุญแจปัจจุบัน'
+        sender: 'ROGUE-BANDIT-99',
+        cipherHex: PKT_C_HEX,
+        declaredSig: sha256Hex('ROGUE-KEY:' + PKT_C_HEX),
+        trustReason: 'untrusted_sender',
+        note: 'เซ็นด้วยกุญแจผู้ส่งนิรนาม ไม่ตรงกับ Trusted Fingerprint ของ HQ'
       }
     };
-    const HQ_PUBKEY_FP = 'SHA256:' + sha256Hex(HQ_SIGN_LABEL).slice(0, 32).toUpperCase().match(/.{1,4}/g).join(':');
+    const HQ_PUBKEY_FP = 'SHA256:' + PKT_B_SIG.slice(0, 24).toUpperCase().match(/.{1,4}/g).join(':');
 
-    // Stage 2: RFC 6238 TOTP + Layered Backup Passphrase
-    const TOTP_SECRET_B32 = 'KRSXG5CTMVRXEZLU';
-    const OTPAUTH_URI = `otpauth://totp/SURANAREE-ZERO:survivor@sut?secret=${TOTP_SECRET_B32}&issuer=SURANAREE-ZERO&digits=6&period=30`;
-    const TOTP_SEED_ENC = strToBase64(OTPAUTH_URI);
-    const BACKUP_PASS_PLAIN = 'BACKUP_PASS=HELIPAD-ZERO';
-    const SURVIVOR_NOTE_ENC = strToBase64(strToHex(BACKUP_PASS_PLAIN.split('').reverse().join('')));
+    // Stage 2: RFC 6238 TOTP (derived cleanly from 'SUT-ZERO-2027-MFA') + CLUE-1 GNSS-004
+    const TOTP_BASE32_SECRET = base32Encode('SUT-ZERO-2027-MFA');
+    const OTPAUTH_URI = `otpauth://totp/SURANAREE-ZERO:ops@sut-evac-hub?secret=${TOTP_BASE32_SECRET}&issuer=SUT-CTF-2027&algorithm=SHA1&digits=6&period=30`;
+    const CLUE1_CODE = 'GNSS-004';
+    const CLUE1_IMG_NAME = 'picture/CLUE-01.svg';
 
-    // Stage 3: Real HS256 JWT + Bio Cert
-    const JWT_SECRET = 'sut-medevac-2027';
-    const JWT_SECRET_BAK_ENC = strToBase64(JWT_SECRET.split('').reverse().join(''));
-    const BIO_CERT_CODE = 'SUT-CLEAR-2027';
-    const BIO_CERT_HEX = strToHex(BIO_CERT_CODE);
+    // Stage 3: Real HS256 JWT + CLUE-2 AS350B
+    const CLUE2_CODE = 'AS350B';
+    const CLUE2_IMG_NAME = 'picture/CLUE-02.svg';
+    const JWT_SECRET = 'MEDEVAC-AS350B';
+
+    const STARTER_JWT_PAYLOAD = {
+      sub: 'ops@sut-evac-hub',
+      role: 'SURVIVOR',
+      mls: 'UNCLASSIFIED',
+      bio_status: 'UNKNOWN',
+      aircraft: 'NONE',
+      zone: 'HELIPAD_ZONE',
+      evac_token: 'EVAC-S2-994A'
+    };
+
+    const DEMO_VALID_JWT_PAYLOAD = {
+      sub: 'ops@sut-evac-hub',
+      role: 'FLIGHT_OPS',
+      mls: 'SECRET',
+      bio_status: 'NEGATIVE',
+      aircraft: CLUE2_CODE,
+      zone: 'HELIPAD_ZONE',
+      evac_token: 'EVAC-S2-994A'
+    };
 
     /* =====================================================================
-       4. TIERED HINTS (Medium Difficulty + Time Penalties)
+       4. TIERED HINTS (ONE-TIME PENALTY PER STAGE)
        ===================================================================== */
-    const HINT_PENALTIES = { 1: 0, 2: 120, 3: 300 }; // seconds
-    const HINTS_DATA = {
+    const HINT_PENALTY = { 1: 120, 2: 300, 3: 600 }; // -2m, -5m, -10m
+    const HINTS = {
       1: {
-        1: 'ด่านที่ 1 มี 2 ส่วนคือ (ก) คัดกรองซองสัญญาณปลอมด้วย SHA-256 และ Signature และ (ข) หาค่ากุญแจร่วม (Shared Secret) ด้วย Diffie-Hellman จากเบาะแสภาคสนามจุดที่ 1',
-        2: 'ใช้คำสั่ง <code>verify --all</code> เพื่อดูว่า packet ไหนผ่านทั้ง SHA-256 และ HQ Signature จากนั้นดู <code>dh_handshake.log</code>, <code>show-clue 1</code> และไฟล์ซ่อน (<code>ls -la</code>) แล้วคำนวณ <code>pow(A, b, p)</code> ใน Python/WolframAlpha',
-        3: `นำตัวเลขจาก Field Clue #1 (<code>B248</code> &rarr; <code>b=248</code>) คำนวณ <code>S = pow(${HQ_PUBLIC_A}, 248, ${DH_P})</code> แล้วรัน <code>decrypt packet_C.msg --key &lt;S&gt;</code> หรือใช้ CyberChef: <em>From Base64 &rarr; XOR (UTF8, &lt;S&gt;)</em>`
+        1: 'ตรวจสอบความสมบูรณ์และ Digital Signature ของซองสัญญาณทั้งหมดด้วย <code>verify --all</code> เทียบกับ <code>hq_pubkey.pem</code> เพื่อแยกซองปลอมออกก่อนถอดรหัส (อ้างอิงแนวคิดมาตรฐานได้ที่ <a class="ext-link" href="https://docs.openssl.org/" target="_blank" rel="noopener noreferrer">OpenSSL Docs ↗</a>)',
+        2: 'อ่านไฟล์ <code>dh_params.txt</code> แล้วคำนวณกุญแจร่วม Diffie-Hellman ด้วยสูตร <code>K = B^a mod p</code> (ไม่ใช่เอาค่า public key A หรือ B ไปใช้ตรง ๆ) แนะนำใช้ <a class="ext-link" href="https://www.wolframalpha.com/" target="_blank" rel="noopener noreferrer">WolframAlpha ↗</a> รูปแบบ <code>PowerMod[B, a, p]</code> หรือ <code>B^a mod p</code> รวมถึง Python <code>pow(B, a, p)</code>',
+        3: 'นำค่า <code>K</code> ที่ได้ไปถอดรหัส <code>packet_B.msg</code> ด้วยคำสั่ง <code>decrypt packet_B.msg --key &lt;K&gt;</code> หรือใช้ <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> (Recipe: <code>From Hex</code> &rarr; <code>XOR</code> โดยตั้งค่า Key เป็นรูปแบบ UTF-8)'
       },
       2: {
-        1: 'ด่านที่ 2 ต้องยืนยันตัวตน 4 ปัจจัย: PIN จากด่านที่ 1, รหัสสำรองที่เข้ารหัสหลายชั้น, รหัสเบาะแสสถานที่จริงจุดที่ 2 และรหัส TOTP 6 หลักที่สร้างจากแอปภายนอก',
-        2: 'ดู <code>ls -la</code> จะพบไฟล์ซ่อน <code>.totp_seed.enc</code> (Base64) และอ่าน <code>survivor_note.enc</code> (Base64 &rarr; Hex &rarr; Reverse) นำข้อมูลไปถอดรหัสใน CyberChef',
-        3: '1) ใช้ CyberChef: <em>From Base64 &rarr; From Hex &rarr; Reverse</em> กับ <code>survivor_note.enc</code><br/>2) ถอด <code>.totp_seed.enc</code> ด้วย <em>From Base64</em> เพื่อหาค่า secret แล้วรัน <code>totp-qr &lt;SECRET&gt;</code> เพื่อนำเข้า Google Authenticator / oathtool<br/>3) รัน <code>auth</code> กรอกทั้ง 4 ปัจจัย'
+        1: 'ด่านนี้ใช้ 3 ปัจจัย: <code>EVAC_PIN</code> จากด่าน 1, รหัสสถานที่จริงจาก <strong>CLUE-1</strong> (<code>show-clue 1</code>) และรหัส TOTP 6 หลักจากแอปภายนอก',
+        2: 'อ่านไฟล์ <code>mfa_setup.info</code> แล้วนำค่า Base32 secret หรือ <code>otpauth://</code> URI ไปใส่ใน Google Authenticator / Authy หรือรัน <code>oathtool --totp -b &lt;SECRET&gt;</code> (อ้างอิงมาตรฐาน TOTP 30 วินาทีได้ที่ <a class="ext-link" href="https://datatracker.ietf.org/doc/html/rfc6238" target="_blank" rel="noopener noreferrer">RFC 6238 ↗</a>)',
+        3: 'พิมพ์ <code>auth</code> เพื่อกรอกทีละขั้น (PIN จากด่าน 1 &rarr; รหัสจากหมุด GNSS ใน CLUE-1 &rarr; รหัส TOTP 6 หลักล่าสุดจากแอปของคุณ และตรวจสอบว่าเวลาอุปกรณ์ตรงกับปัจจุบัน)'
       },
       3: {
-        1: 'ระบบ Authorization ตรวจจากไฟล์ <code>session.jwt</code> (HS256) เทียบกับกฎใน <code>policy.rules</code> ทั้ง RBAC, MLS, ABAC และ Rule-based',
-        2: 'คัดลอก <code>session.jwt</code> ไปตรวจที่ <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io ↗</a> และใช้ <code>ls -la</code> หาไฟล์สำรอง secret (CWE-798) กับถอดรหัส Hex ใน <code>bio_scan.cert</code>',
-        3: 'ถอดรหัส <code>.jwt_secret.bak</code> (<em>From Base64 &rarr; Reverse</em>) เพื่อได้ secret นำไป re-sign JWT บน <strong>jwt.io</strong> โดยเปลี่ยน <code>role</code>=<code>FLIGHT_OPS</code>, <code>clearance</code>=<code>SECRET</code>, <code>bio_status</code>=<code>NEGATIVE</code> แล้วรัน <code>set-token &lt;NEW_JWT&gt;</code> ตามด้วย <code>request-extract</code>'
+        1: 'ตรวจสอบโครงสร้าง <code>session.jwt</code> ใน <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io ↗</a> (JWT ไม่ได้เข้ารหัสลับ แต่ตรวจความถูกต้องด้วยลายเซ็น HS256 โดยระบบบล็อก <code>alg: "none"</code>) และใช้ <code>ls -la</code> เพื่อค้นหาไฟล์ซ่อนของระบบ',
+        2: 'อ่านไฟล์ซ่อน <code>.emergency_override.conf</code> และ <code>show-clue 2</code> เพื่อดูว่าต้องใช้รหัสรุ่นเฮลิคอปเตอร์เติมใน <code>SECRET_TEMPLATE=MEDEVAC-&lt;CLUE2&gt;</code> และอย่าลืมรัน <code>submit-cert bio_scan.cert</code>',
+        3: 'ไปที่ <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io ↗</a> เลือก HS256 แก้ไข payload (<code>role=FLIGHT_OPS</code>, <code>mls=SECRET</code>, <code>bio_status=NEGATIVE</code>, <code>aircraft=&lt;CLUE2&gt;</code>) ใส่ secret <code>MEDEVAC-&lt;CLUE2&gt;</code> แล้วนำโทเคนมารัน <code>set-token &lt;JWT&gt;</code> และ <code>request-extract</code>'
       }
     };
 
     /* =====================================================================
-       5. STATE & VIRTUAL FILESYSTEM
+       5. STATE, TIMERS & VIRTUAL FILESYSTEM
        ===================================================================== */
     const INITIAL_SECONDS = 2 * 60 * 60;
+    const uploadedClueImages = { 1: null, 2: null }; // Session memory cache
     let state = null;
     let timerInterval = null;
+    let guideTickInterval = null;
     let authWizard = null;
+    let authScanInFlight = false;
+    let sessionGen = 0;
+    let scheduledTimeouts = [];
+
+    function scheduleTimeout(fn, ms) {
+      const gen = sessionGen;
+      const id = setTimeout(() => {
+        scheduledTimeouts = scheduledTimeouts.filter(t => t !== id);
+        if (gen !== sessionGen) return;
+        fn();
+      }, ms);
+      scheduledTimeouts.push(id);
+      return id;
+    }
+
+    function clearScheduledTimeouts() {
+      scheduledTimeouts.forEach(id => clearTimeout(id));
+      scheduledTimeouts = [];
+      authScanInFlight = false;
+    }
 
     function createInitialState() {
       return {
@@ -1005,19 +1096,20 @@
         user: 'survivor',
         host: 'sut-quarantine',
         remainingSec: INITIAL_SECONDS,
-        penaltySeconds: 0,
-        hintsUsed: 0,
-        unlockedHints: {},
+        expiredShown: false,
         stage1Done: false,
         stage2Done: false,
         stage3Done: false,
         role: 'SURVIVOR',
         mls: 'UNCLASSIFIED',
         bioStatus: 'UNKNOWN',
+        aircraft: 'NONE',
         zone: 'QUARANTINE_OUTER',
         evacToken: null,
-        sessionJwt: null,
+        certVerified: false,
+        currentJwt: null,
         jwtValid: false,
+        unlockedHints: {},
         flags: { s1: null, s2: null, s3: null, final: null },
         history: [],
         historyIdx: -1,
@@ -1027,13 +1119,29 @@
 
     const FS_DIRS = {
       '~': ['README.txt', 'stage1_crypto', 'stage2_auth', 'stage3_authz'],
-      '~/stage1_crypto': ['briefing.txt', 'hq_pubkey.pem', 'dh_handshake.log', 'packet_A.msg', 'packet_B.msg', 'packet_C.msg', 'packet_D.msg', 'field_clue_01.info', '.radio_notes'],
-      '~/stage2_auth': ['checkpoint.txt', 'survivor_note.enc', 'auth_policy.conf', 'field_clue_02.info', '.totp_seed.enc'],
-      '~/stage3_authz': ['acl_matrix.txt', 'policy.rules', 'session.jwt', 'bio_scan.cert', 'audit_log.txt', '.jwt_secret.bak']
+      '~/stage1_crypto': ['briefing.txt', 'hq_pubkey.pem', 'dh_params.txt', 'packet_A.msg', 'packet_B.msg', 'packet_C.msg'],
+      '~/stage2_auth': ['checkpoint.txt', 'field_clue_01.info', 'mfa_setup.info'],
+      '~/stage3_authz': ['acl_matrix.txt', 'policy.rules', 'session.jwt', 'bio_scan.cert', 'field_clue_02.info', 'audit_log.txt', '.emergency_override.conf']
     };
 
+    function getActiveStage() {
+      if (state.cwd === '~/stage3_authz') return 3;
+      if (state.cwd === '~/stage2_auth') return 2;
+      if (state.cwd === '~/stage1_crypto') return 1;
+      if (!state.stage1Done) return 1;
+      if (!state.stage2Done) return 2;
+      return 3;
+    }
+
+    function isStageUnlocked(stageNum) {
+      if (stageNum === 1) return true;
+      if (stageNum === 2) return state.stage1Done;
+      if (stageNum === 3) return state.stage2Done;
+      return false;
+    }
+
     /* =====================================================================
-       6. DOM HELPERS & INLINE COPY
+       6. DOM HELPERS & CLIPBOARD
        ===================================================================== */
     const outEl = document.getElementById('terminal-output');
     const viewportEl = document.getElementById('terminal-viewport');
@@ -1044,7 +1152,31 @@
       return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function stripQuotes(s) {
+      const t = String(s || '').trim();
+      if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+        return t.slice(1, -1).trim();
+      }
+      return t;
+    }
+
     function copyText(text, btn) {
+      const done = () => {
+        Sound.beep();
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = 'COPIED!';
+          setTimeout(() => { btn.textContent = old; }, 1200);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -1053,26 +1185,16 @@
       ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
-      Sound.beep();
-      if (btn) {
-        const old = btn.textContent;
-        btn.textContent = 'COPIED!';
-        setTimeout(() => { btn.textContent = old; }, 1200);
-      }
+      if (cb) cb();
     }
 
-    window.handleCopyClick = (encoded, btn) => {
-      copyText(decodeURIComponent(encoded), btn);
-    };
+    window.handleCopyClick = (encoded, btn) => copyText(decodeURIComponent(encoded), btn);
 
     function makeCopyBox(text, label = 'COPY') {
-      const enc = encodeURIComponent(text);
-      return `<div class="copy-box"><span>${escapeHtml(text)}</span><button type="button" class="copy-btn" onclick="handleCopyClick('${enc}', this)">${label}</button></div>`;
+      return `<div class="copy-box"><span>${escapeHtml(text)}</span><button type="button" class="copy-btn" onclick="handleCopyClick('${encodeURIComponent(text)}', this)">${label}</button></div>`;
     }
 
-    function scrollToBottom() {
-      requestAnimationFrame(() => { viewportEl.scrollTop = viewportEl.scrollHeight; });
-    }
+    function scrollToBottom() { requestAnimationFrame(() => { viewportEl.scrollTop = viewportEl.scrollHeight; }); }
 
     function printLine(html, cls = '') {
       const div = document.createElement('div');
@@ -1100,7 +1222,7 @@
       const div = document.createElement('div');
       div.className = 'prompt-echo';
       if (authWizard) {
-        div.innerHTML = `<span class="c-amber">[MFA STEP ${authWizard.step}/4] &gt;</span> <span class="p-cmd">${escapeHtml(cmdText)}</span>`;
+        div.innerHTML = `<span class="c-amber">[MFA STEP ${authWizard.step}/3] &gt;</span> <span class="p-cmd">${escapeHtml(cmdText)}</span>`;
       } else {
         div.innerHTML = `${renderPromptHtml()}<span class="p-cmd">${escapeHtml(cmdText)}</span>`;
       }
@@ -1111,19 +1233,18 @@
     function updateHUD() {
       if (authWizard) {
         const labels = {
-          1: 'EVAC_PIN (Stage 1) >',
-          2: 'BACKUP_PASS (survivor_note.enc) >',
-          3: 'Field Clue #2 (Location Code) >',
-          4: '6-digit TOTP (Authenticator) >'
+          1: 'Enter EVAC_PIN (Stage 1) >',
+          2: 'Enter CLUE-1 code (GNSS Monument) >',
+          3: 'Enter 6-digit RFC 6238 TOTP >'
         };
-        activePromptEl.innerHTML = `<span class="c-amber">[MFA ${authWizard.step}/4] ${labels[authWizard.step]}</span>`;
+        activePromptEl.classList.add('mfa-prompt');
+        activePromptEl.innerHTML = `<span class="c-amber">[MFA ${authWizard.step}/3] ${labels[authWizard.step]}</span>`;
       } else {
+        activePromptEl.classList.remove('mfa-prompt');
         activePromptEl.innerHTML = renderPromptHtml();
       }
-
       document.getElementById('hud-role').textContent = state.role;
       document.getElementById('hud-mls').textContent = state.mls;
-      document.getElementById('hud-hints').textContent = String(state.hintsUsed);
 
       const b1 = document.getElementById('badge-s1');
       const b2 = document.getElementById('badge-s2');
@@ -1138,17 +1259,28 @@
       updateQuickBar();
     }
 
-    // NEUTRAL Quick Command Pills (ZERO SPOILERS!)
     function updateQuickBar() {
       const container = document.getElementById('quick-pills');
-      let cmds = ['mission', 'ls', 'tools', 'hint 1', 'hint 2', 'status', 'help'];
-      if (state.cwd === '~/stage2_auth') cmds.push('auth');
-      if (state.cwd === '~/stage3_authz') { cmds.push('authz-check', 'request-extract'); }
       container.innerHTML = '';
+      if (authWizard) {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'quick-pill danger';
+        cancelBtn.textContent = 'cancel';
+        cancelBtn.addEventListener('click', () => { executeCommand('cancel'); inputEl.focus(); });
+        container.appendChild(cancelBtn);
+        return;
+      }
+
+      let cmds = ['mission', 'ls -la', 'tools', 'hint 1', 'status', 'help'];
+      if (state.cwd === '~/stage1_crypto') cmds = ['ls -la', 'verify --all', 'tools', 'hint 1', 'status', 'help'];
+      else if (state.cwd === '~/stage2_auth') cmds = ['ls -la', 'show-clue 1', 'auth', 'tools', 'hint 1', 'status'];
+      else if (state.cwd === '~/stage3_authz') cmds = ['ls -la', 'show-clue 2', 'authz-check', 'request-extract', 'tools', 'hint 1'];
+
       cmds.forEach(cmd => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'quick-pill' + (['tools', 'auth', 'authz-check', 'request-extract'].includes(cmd) ? ' accent' : '');
+        btn.className = 'quick-pill' + (['show-clue 1', 'show-clue 2', 'auth', 'authz-check', 'request-extract'].includes(cmd) ? ' accent' : '');
         btn.textContent = cmd;
         btn.addEventListener('click', () => { executeCommand(cmd); inputEl.focus(); });
         container.appendChild(btn);
@@ -1160,188 +1292,187 @@
       return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
     }
 
+    function renderTimer() {
+      const timerEl = document.getElementById('hud-timer');
+      timerEl.textContent = formatClock(state.remainingSec);
+      timerEl.classList.toggle('urgent', state.remainingSec < 600);
+      if (state.remainingSec === 0 && !state.stage3Done && !state.expiredShown) {
+        state.expiredShown = true;
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        printPanel('[EXTRACTION WINDOW EXPIRED]', 'เวลาหมดลงแล้ว เฮลิคอปเตอร์บินเลยแนวเขตกักกันไปแล้ว — กดปุ่ม RESET เพื่อลองใหม่อีกครั้ง', 'red');
+        Sound.error();
+      }
+    }
+
     function startTimer() {
       if (timerInterval) clearInterval(timerInterval);
-      const timerEl = document.getElementById('hud-timer');
-      const tick = () => {
+      renderTimer(); // Show 02:00:00 immediately without dropping 1s at t=0
+      timerInterval = setInterval(() => {
         if (!state.stage3Done && state.remainingSec > 0) state.remainingSec -= 1;
-        timerEl.textContent = formatClock(state.remainingSec);
-        timerEl.classList.toggle('urgent', state.remainingSec < 600);
-      };
-      tick();
-      timerInterval = setInterval(tick, 1000);
+        renderTimer();
+      }, 1000);
     }
 
     /* =====================================================================
-       7. MODALS: FIELD CLUE SVGs, TOTP QR & PRESENTER DEMO GUIDE
+       7. MODALS: FIELD CLUES (DYNAMIC IMG PATHS) + DEMO GUIDE
        ===================================================================== */
     function openModal(id) { document.getElementById(id).classList.add('open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); inputEl.focus(); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'guide-modal' && guideTickInterval) { clearInterval(guideTickInterval); guideTickInterval = null; }
+      inputEl.focus();
+    }
+
+    window.handleLocalClueUpload = (clueNum, inputElRef) => {
+      const file = inputElRef.files && inputElRef.files[0];
+      if (!file) return;
+      const isImage = (file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|svg|webp|gif)$/i.test(file.name || '');
+      if (!isImage) {
+        Sound.error();
+        printLine('<span class="c-red">[UPLOAD ERROR] กรุณาเลือกไฟล์รูปภาพเท่านั้น (.svg, .jpg, .png, .webp)</span>', 'thai');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedClueImages[clueNum] = ev.target.result;
+        openFieldClue(clueNum);
+      };
+      reader.readAsDataURL(file);
+    };
 
     function openFieldClue(num) {
       const titleEl = document.getElementById('clue-modal-title');
       const bodyEl = document.getElementById('clue-modal-body');
-      if (num === 1) {
-        titleEl.textContent = 'FIELD CLUE #1 :: STAGE 1 (CRYPTOGRAPHY) — DEMO PLACEHOLDER';
-        bodyEl.innerHTML = `
-          <div style="margin-bottom:10px; color:#ffb000; font-size:12px;">
-            [DEMO PLACEHOLDER] ภาพ SVG จำลอง — ก่อนส่งงานจริงให้แทนที่ด้วยรูปถ่ายจริงคู่กับสมาชิกทีมอย่างน้อย 1 คน ณ จุดสาธารณะ มทส.
-          </div>
-          <svg viewBox="0 0 640 340" width="100%" style="border:1px solid #2ea04c; border-radius:6px; background:#0b140d;">
-            <rect width="640" height="340" fill="#0d1710"/>
-            <rect x="30" y="70" width="260" height="220" fill="#132418" stroke="#224a2c" stroke-width="2"/>
-            <rect x="55" y="100" width="45" height="35" fill="#0a120c" stroke="#1f8a42"/><rect x="115" y="100" width="45" height="35" fill="#0a120c" stroke="#1f8a42"/><rect x="175" y="100" width="45" height="35" fill="#0a120c" stroke="#1f8a42"/>
-            <rect x="330" y="95" width="265" height="145" rx="8" fill="#182b1d" stroke="#33ff66" stroke-width="2.5"/>
-            <text x="462" y="128" fill="#9bf7b0" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">SUT PUBLIC AREA #1 (DEMO)</text>
-            <text x="462" y="152" fill="#7ea888" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">MAINTENANCE PANEL CODE</text>
-            <rect x="372" y="168" width="180" height="50" rx="6" fill="#080c08" stroke="#4de1ff" stroke-width="2"/>
-            <text x="462" y="203" fill="#4de1ff" font-family="JetBrains Mono, monospace" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="4">B248</text>
-            <circle cx="170" cy="215" r="22" fill="#1f8a42" stroke="#33ff66" stroke-width="2"/><path d="M130 300 C130 250, 210 250, 210 300 Z" fill="#1a6b35" stroke="#33ff66" stroke-width="2"/>
-            <text x="170" y="320" fill="#9bf7b0" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">[TEAM MEMBER PHOTO]</text>
-            <g transform="rotate(-14 320 170)"><text x="320" y="170" fill="rgba(255,176,0,0.22)" font-family="JetBrains Mono, monospace" font-size="34" font-weight="700" text-anchor="middle">DEMO PLACEHOLDER</text></g>
-          </svg>
-          <p style="margin-top:10px;">ตัวเลขบนป้ายสำหรับคำนวณ Diffie-Hellman private key: <code>b = 248</code> (จากรหัส <code>B248</code>)</p>`;
-      } else {
-        titleEl.textContent = 'FIELD CLUE #2 :: STAGE 2 (ENTITY AUTH) — DEMO PLACEHOLDER';
-        bodyEl.innerHTML = `
-          <div style="margin-bottom:10px; color:#ffb000; font-size:12px;">
-            [DEMO PLACEHOLDER] ภาพ SVG จำลองจุดเบาะแสภาคสนามจุดที่ 2 (ต้องเป็นคนละสถานที่สาธารณะกับด่านที่ 1)
-          </div>
-          <svg viewBox="0 0 640 340" width="100%" style="border:1px solid #4de1ff; border-radius:6px; background:#0b140d;">
-            <rect width="640" height="340" fill="#0c1512"/>
-            <rect x="60" y="40" width="110" height="260" fill="#132620" stroke="#2f6653" stroke-width="2"/>
-            <line x1="0" y1="300" x2="640" y2="300" stroke="#2ea04c" stroke-width="2"/>
-            <rect x="330" y="85" width="260" height="160" rx="8" fill="#102124" stroke="#4de1ff" stroke-width="2.5"/>
-            <text x="460" y="120" fill="#9bf7b0" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">SUT PUBLIC CHECKPOINT #2</text>
-            <text x="460" y="145" fill="#7ea888" font-family="JetBrains Mono, monospace" font-size="12" text-anchor="middle">LOCATION PROOF MARKER</text>
-            <rect x="370" y="162" width="180" height="54" rx="6" fill="#080c08" stroke="#ffb000" stroke-width="2"/>
-            <text x="460" y="199" fill="#ffb000" font-family="JetBrains Mono, monospace" font-size="32" font-weight="700" text-anchor="middle" letter-spacing="4">E-09</text>
-            <circle cx="230" cy="215" r="22" fill="#1e6f7a" stroke="#4de1ff" stroke-width="2"/><path d="M190 300 C190 250, 270 250, 270 300 Z" fill="#17525c" stroke="#4de1ff" stroke-width="2"/>
-            <text x="230" y="320" fill="#4de1ff" font-family="JetBrains Mono, monospace" font-size="11" text-anchor="middle">[TEAM MEMBER PHOTO]</text>
-            <g transform="rotate(-14 320 170)"><text x="320" y="170" fill="rgba(255,176,0,0.22)" font-family="JetBrains Mono, monospace" font-size="34" font-weight="700" text-anchor="middle">DEMO PLACEHOLDER</text></g>
-          </svg>
-          <p style="margin-top:10px;">รหัสยืนยันสถานที่ (Location-Based Proof) สำหรับด่านที่ 2: <code>E-09</code></p>`;
-      }
-      openModal('clue-modal');
-    }
+      const isOne = num === 1;
+      const fileName = isOne ? CLUE1_IMG_NAME : CLUE2_IMG_NAME;
+      const safeFileName = escapeHtml(fileName);
+      const borderColor = isOne ? '#4de1ff' : '#ffb000';
+      const altText = isOne ? 'Field Clue #1 - GNSS Monument with Team Member' : 'Field Clue #2 - Helicopter ทรัพยากร-๑๑๐๒ with Team Member';
+      const sceneDesc = isOne
+        ? 'หมุดพิกัด GNSS ปูนล้อมรั้วเหล็กขาว-แดง พื้นที่สาธารณะริมสระน้ำ มทส. พร้อมสมาชิกทีม'
+        : "เฮลิคอปเตอร์สีแดง-ขาว 'ทรัพยากร-๑๑๐๒' กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม พื้นที่สาธารณะ มทส. พร้อมสมาชิกทีม";
+      const code = isOne ? CLUE1_CODE : CLUE2_CODE;
+      const cachedSrc = uploadedClueImages[num];
+      const imgSrc = cachedSrc || fileName;
 
-    function openTotpQrModal() {
-      const titleEl = document.getElementById('clue-modal-title');
-      const bodyEl = document.getElementById('clue-modal-body');
-      titleEl.textContent = 'RFC 6238 TOTP ENROLLMENT :: AUTHENTICATOR SETUP';
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(OTPAUTH_URI)}`;
+      titleEl.textContent = isOne
+        ? `FIELD CLUE #1 :: STAGE 2 (ENTITY AUTHENTICATION) — ${fileName}`
+        : `FIELD CLUE #2 :: STAGE 3 (AUTHORIZATION) — ${fileName}`;
+
       bodyEl.innerHTML = `
-        <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
-          <div style="background:#ffffff; padding:10px; border-radius:6px; min-width:220px; text-align:center;">
-            <img src="${qrUrl}" alt="TOTP QR Code" width="200" height="200" style="display:block; margin:0 auto;"
-              onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-            <div style="display:none; color:#111; font-family:var(--font-thai); font-size:12px; padding:18px 8px;">
-              ไม่สามารถโหลดรูป QR (ออฟไลน์)<br/>กรุณากรอกค่า <strong>Secret</strong> ด้านขวาในแอป Authenticator ด้วยตนเอง
+        <div style="margin-bottom:8px; color:var(--green-soft); font-size:12.5px;">
+          สถานที่จริง (Public Area มทส.): ${sceneDesc}
+        </div>
+        <div id="clue-img-wrap">
+          <img id="clue-preview-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(altText)}"
+            style="width:100%; max-height:420px; object-fit:contain; background:#070b07; border-radius:6px; border:1px solid ${borderColor}; display:block;"
+            onerror="this.style.display='none'; document.getElementById('clue-fallback-${num}').style.display='block';" />
+          <div id="clue-fallback-${num}" class="upload-fallback" style="display:none;">
+            <div style="color:var(--amber); font-weight:700; margin-bottom:4px;">ไม่พบไฟล์รูป <code>${safeFileName}</code> ตาม path ที่อ้างอิงจากไฟล์ HTML นี้</div>
+            <div style="font-size:12px; color:var(--text-dim);">
+              กรุณาตรวจสอบว่ามีไฟล์ <code>${safeFileName}</code> อยู่เทียบกับตำแหน่งไฟล์ HTML นี้ หรือกดเลือกไฟล์รูปจากเครื่องเพื่อแสดงผลชั่วคราวในเซสชันนี้
             </div>
-          </div>
-          <div style="flex:1; min-width:240px;">
-            <div style="color:var(--green); font-weight:700; margin-bottom:6px;">ตั้งค่าใน Google Authenticator / Authy / Microsoft Authenticator</div>
-            <div style="font-family:var(--font-mono); font-size:12px; line-height:1.8;">
-              Account: <span class="c-cyan">SURANAREE-ZERO:survivor@sut</span><br/>
-              Secret (Base32): <span class="c-amber">${TOTP_SECRET_B32}</span><br/>
-              Algorithm: <span class="c-green">SHA1</span> | Digits: <span class="c-green">6</span> | Period: <span class="c-green">30s</span>
-            </div>
-            <div style="margin-top:8px; font-size:12px; color:var(--text-dim);">
-              หรือใช้ CLI: <code>oathtool --totp -b ${TOTP_SECRET_B32}</code>
-            </div>
-            ${makeCopyBox(OTPAUTH_URI, 'COPY URI')}
+            <div style="font-size:12px; color:var(--text-main); margin-top:6px;">ลักษณะสถานที่: ${sceneDesc}</div>
+            <label class="upload-label">
+              📂 LOAD ${safeFileName} FROM DEVICE
+              <input type="file" accept="image/*,.svg" style="display:none;" onchange="handleLocalClueUpload(${num}, this)" />
+            </label>
           </div>
         </div>
+        <details class="spoiler-box">
+          <summary>แสดงรหัสเบาะแสเฉลย (สำหรับ Presenter / Demo Day)</summary>
+          <div style="margin-top:8px; font-family:var(--font-mono); font-size:16px; color:var(--cyan); font-weight:700; letter-spacing:2px;">
+            ${code}
+          </div>
+        </details>
       `;
       openModal('clue-modal');
     }
 
-    function runFromGuide(cmd) {
-      closeModal('guide-modal');
-      executeCommand(cmd);
-    }
-
-    function guideAutoSignJwt() {
-      const iat = Math.floor(Date.now() / 1000);
-      const forged = signJwtHS256({
-        sub: 'ops@sut-evac-hub',
-        role: 'FLIGHT_OPS',
-        clearance: 'SECRET',
-        bio_status: 'NEGATIVE',
-        zone: 'HELIPAD_ZONE',
-        evac_token: 'EVAC-S2-994A',
-        iat, exp: iat + 7200
-      }, JWT_SECRET);
-      closeModal('guide-modal');
-      executeCommand(`set-token ${forged}`);
-    }
+    function runFromGuide(cmd) { closeModal('guide-modal'); executeCommand(cmd); }
 
     function openDemoGuide() {
-      const liveTotp = computeTOTP(TOTP_SECRET_B32, 0);
-      const liveRem = getTOTPRemaining();
-      const body = document.getElementById('guide-modal-body');
-      body.innerHTML = `
-        <div class="term-panel red" style="margin-top:0;">
-          <div class="term-panel-title"><span>PRESENTER ONLY — Hide/remove button before live CTF competition</span></div>
-          <div>หน้าต่างนี้สำหรับอาจารย์/ทีมงานใช้ตรวจและ Demo สดเท่านั้น ในการแข่งจริงให้ซ่อนหรือลบปุ่ม <code>DEMO GUIDE</code></div>
-        </div>
+      const renderGuide = () => {
+        const liveTotp = computeTOTP(TOTP_BASE32_SECRET, 0);
+        const rem = getTOTPRemaining();
+        const validJwt = signJwtHS256(DEMO_VALID_JWT_PAYLOAD, JWT_SECRET);
+        document.getElementById('guide-modal-body').innerHTML = `
+          <div class="term-panel red" style="margin-top:0;">
+            <div class="term-panel-title"><span>[PRESENTER / DEMO DAY ONLY]</span></div>
+            <div>v3.2: <code>tools</code> เน้นเครื่องมือคำนวณจริง (WolframAlpha, CyberChef, jwt.io) และย้ายลิงก์เอกสาร OpenSSL Docs / RFC 6238 ไปอยู่ใน <code>hint 1–3</code> แล้ว — สำหรับการใช้งานแข่งจริง ควรย้ายการตรวจคำตอบและ secret ไปไว้ฝั่ง Server และนำเฉลยใน <code>DEMO GUIDE</code> ออกก่อนเปิดแข่งครับ</div>
+          </div>
 
-        <h3 style="color:var(--green); margin:10px 0 4px;">Live Computed Values (Runtime)</h3>
-        <div class="term-table-wrap">
-          <table class="term-table">
-            <tbody>
-              <tr><th>Stage 1 DH Shared Secret (S)</th><td class="mono c-cyan">modPow(${HQ_PUBLIC_A}, 248, ${DH_P}) = <strong>${DH_SHARED_S}</strong></td></tr>
-              <tr><th>Stage 1 EVAC_PIN</th><td class="mono c-amber">8427</td></tr>
-              <tr><th>Stage 2 BACKUP_PASS</th><td class="mono c-amber">HELIPAD-ZERO</td></tr>
-              <tr><th>Stage 2 Live RFC 6238 TOTP</th><td class="mono"><strong class="c-green" style="font-size:15px; letter-spacing:2px;">${liveTotp}</strong> (${liveRem}s left) <button class="copy-btn" onclick="handleCopyClick('${liveTotp}', this)">COPY</button></td></tr>
-              <tr><th>Stage 3 JWT Secret (HS256)</th><td class="mono c-amber">${JWT_SECRET}</td></tr>
-            </tbody>
-          </table>
-        </div>
+          <div class="term-table-wrap">
+            <table class="term-table">
+              <thead><tr><th>ด่าน</th><th>หมวดบังคับ (PDF)</th><th>เบาะแสภาคสนาม มทส.</th><th>เทคนิคที่ใช้</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">Stage 1</td><td>Cryptography</td><td class="c-muted">ไม่มีเบาะแสภาคสนาม</td><td>SHA-256 + BigInt DH (p=46337, g=5) + XOR-Hex</td></tr>
+                <tr><td class="mono">Stage 2</td><td>Entity Authentication</td><td class="mono c-cyan">CLUE-1: ${CLUE1_CODE} (${escapeHtml(CLUE1_IMG_NAME)})</td><td>MFA: PIN + Location + RFC 6238 TOTP + Sim Biometric</td></tr>
+                <tr><td class="mono">Stage 3</td><td>Authorization</td><td class="mono c-amber">CLUE-2: ${CLUE2_CODE} (${escapeHtml(CLUE2_IMG_NAME)})</td><td>Real HS256 JWT + RBAC + MLS + ABAC + Rule-based</td></tr>
+              </tbody>
+            </table>
+          </div>
 
-        <h3 style="color:var(--cyan); margin:12px 0 4px;">Stage-to-Assignment Mapping</h3>
-        <div class="term-table-wrap">
-          <table class="term-table">
-            <thead><tr><th>ด่าน</th><th>หมวดบังคับ</th><th>เทคนิคจริง (Pure-JS Offline)</th><th>เบาะแส / บทเรียน</th></tr></thead>
-            <tbody>
-              <tr><td class="mono">Stage 1</td><td>Cryptography</td><td>FIPS 180-4 SHA-256, HMAC-SHA256 Signature, BigInt DH, Base64+XOR</td><td>Clue #1 (B248) &rarr; packet_C.msg</td></tr>
-              <tr><td class="mono">Stage 2</td><td>Entity Auth</td><td>4-Factor MFA: PIN + Encoded Passphrase + Location + RFC 6238 TOTP + Sim Bio</td><td>Clue #2 (E-09) + Google Auth</td></tr>
-              <tr><td class="mono">Stage 3</td><td>Authorization</td><td>Real HS256 JWT (jwt.io), ACM, RBAC, MLS, ABAC, Rule-based</td><td>CWE-798 Hardcoded Secret</td></tr>
-            </tbody>
-          </table>
-        </div>
+          <h3 style="color:var(--cyan); margin:12px 0 4px;">Stage 1: Cryptography (DH Shared Secret K = <code>${DH_SECRET}</code>)</h3>
+          <div class="guide-step"><code>cd ~/stage1_crypto</code><button class="run-btn" onclick="runFromGuide('cd ~/stage1_crypto')">▶ RUN</button></div>
+          <div class="guide-step"><code>verify --all</code><button class="run-btn" onclick="runFromGuide('verify --all')">▶ RUN</button></div>
+          <div class="guide-step"><code>decrypt packet_B.msg --key ${DH_SECRET}</code><button class="run-btn" onclick="runFromGuide('decrypt packet_B.msg --key ${DH_SECRET}')">▶ RUN</button></div>
 
-        <h3 style="color:var(--cyan); margin:12px 0 4px;">One-Click Demo Walkthrough</h3>
-        <div class="guide-step"><code>cd ~/stage1_crypto</code><button class="run-btn" onclick="runFromGuide('cd ~/stage1_crypto')">▶ RUN</button></div>
-        <div class="guide-step"><code>verify --all</code><button class="run-btn" onclick="runFromGuide('verify --all')">▶ RUN</button></div>
-        <div class="guide-step"><code>decrypt packet_C.msg --key ${DH_SHARED_S}</code><button class="run-btn" onclick="runFromGuide('decrypt packet_C.msg --key ${DH_SHARED_S}')">▶ RUN</button></div>
-        <div class="guide-step"><code>cd ~/stage2_auth</code><button class="run-btn" onclick="runFromGuide('cd ~/stage2_auth')">▶ RUN</button></div>
-        <div class="guide-step"><code>auth --pin 8427 --pass HELIPAD-ZERO --clue E-09 --otp ${liveTotp}</code><button class="run-btn" onclick="runFromGuide('auth --pin 8427 --pass HELIPAD-ZERO --clue E-09 --otp ' + computeTOTP(TOTP_SECRET_B32, 0))">▶ RUN (Live OTP)</button></div>
-        <div class="guide-step"><code>cd ~/stage3_authz</code><button class="run-btn" onclick="runFromGuide('cd ~/stage3_authz')">▶ RUN</button></div>
-        <div class="guide-step"><code>set-token &lt;AUTO_SIGNED_HS256_JWT&gt;</code><button class="run-btn" onclick="guideAutoSignJwt()">▶ RUN (Auto-Sign JWT)</button></div>
-        <div class="guide-step"><code>request-extract</code><button class="run-btn" onclick="runFromGuide('request-extract')">▶ RUN</button></div>
+          <h3 style="color:var(--cyan); margin:12px 0 4px;">Stage 2: Entity Auth (Base32: <code>${TOTP_BASE32_SECRET}</code> | Live TOTP: <span id="guide-live-totp" style="color:var(--green);">${liveTotp}</span> · <span id="guide-live-rem">${rem}s</span>)</h3>
+          <div class="guide-step"><code>cd ~/stage2_auth</code><button class="run-btn" onclick="runFromGuide('cd ~/stage2_auth')">▶ RUN</button></div>
+          <div class="guide-step"><code>show-clue 1 (${escapeHtml(CLUE1_IMG_NAME)} → ${CLUE1_CODE})</code><button class="run-btn" onclick="openFieldClue(1)">👁 VIEW CLUE-1</button></div>
+          <div class="guide-step"><code id="guide-live-totp-cmd">auth --pin 7394 --clue ${CLUE1_CODE} --otp ${liveTotp}</code><button class="run-btn" onclick="runFromGuide('auth --pin 7394 --clue ${CLUE1_CODE} --otp ' + computeTOTP(TOTP_BASE32_SECRET, 0))">▶ RUN (Live TOTP)</button></div>
 
-        <h3 style="color:var(--amber); margin:12px 0 4px;">Q&amp;A Talking Points (สำหรับรายงาน Decision Log 1 หน้า)</h3>
-        <ul style="margin-left:18px; font-size:12.5px;">
-          <li><strong>Stage 1 (DH + SHA-256 + XOR):</strong> เลือกเพราะผู้เล่นได้คำนวณกุญแจร่วมจริงจากเบาะแสภาคสนาม และตรวจสอบความสมบูรณ์ได้ด้วย CyberChef/Python แบบออฟไลน์</li>
-          <li><strong>Stage 2 (Real RFC 6238 TOTP):</strong> ถอด Live TOTP Widget ออกเพื่อให้ผู้เล่นใช้แอป Authenticator จริง และผูกความรู้หลายชั้น (PIN + Passphrase + Location + Time-based OTP)</li>
-          <li><strong>Stage 3 (HS256 JWT + RBAC/MLS/ABAC):</strong> สาธิตช่องโหว่ CWE-798 (hardcoded JWT secret) และป้องกัน <code>alg: none</code> bypass ด้วยการตรวจ signature ฝั่ง engine อย่างเข้มงวด</li>
-        </ul>
-      `;
+          <h3 style="color:var(--cyan); margin:12px 0 4px;">Stage 3: Authorization (JWT Secret: <code>${JWT_SECRET}</code>)</h3>
+          <div class="guide-step"><code>cd ~/stage3_authz</code><button class="run-btn" onclick="runFromGuide('cd ~/stage3_authz')">▶ RUN</button></div>
+          <div class="guide-step"><code>show-clue 2 (${escapeHtml(CLUE2_IMG_NAME)} → ${CLUE2_CODE})</code><button class="run-btn" onclick="openFieldClue(2)">👁 VIEW CLUE-2</button></div>
+          <div class="guide-step"><code>submit-cert bio_scan.cert</code><button class="run-btn" onclick="runFromGuide('submit-cert bio_scan.cert')">▶ RUN</button></div>
+          <div class="guide-step"><code>set-token &lt;VALID_HS256_JWT&gt;</code><button class="run-btn" onclick="runFromGuide('set-token ${validJwt}')">▶ RUN (Signed JWT)</button></div>
+          <div class="guide-step"><code>request-extract</code><button class="run-btn" onclick="runFromGuide('request-extract')">▶ RUN</button></div>
+        `;
+      };
+      renderGuide();
       openModal('guide-modal');
+      if (guideTickInterval) clearInterval(guideTickInterval);
+      guideTickInterval = setInterval(() => {
+        const curOtp = computeTOTP(TOTP_BASE32_SECRET, 0);
+        const tEl = document.getElementById('guide-live-totp');
+        const rEl = document.getElementById('guide-live-rem');
+        const cEl = document.getElementById('guide-live-totp-cmd');
+        if (tEl) tEl.textContent = curOtp;
+        if (rEl) rEl.textContent = `${getTOTPRemaining()}s`;
+        if (cEl) cEl.textContent = `auth --pin 7394 --clue ${CLUE1_CODE} --otp ${curOtp}`;
+      }, 1000);
     }
 
     /* =====================================================================
-       8. STAGE COMMANDS
+       8. VIRTUAL PATH HELPERS & STAGE COMMAND IMPLEMENTATIONS
        ===================================================================== */
-    function resolvePath(target) {
+    function resolveVirtualPath(target) {
       if (!target || target === '~' || target === '/' || target === '/home/survivor') return '~';
-      if (target === '.') return state.cwd;
-      if (target === '..') return '~';
-      const clean = target.replace(/\/+$/, '');
-      if (clean.startsWith('~/')) return clean;
-      if (clean.startsWith('../')) return '~/' + clean.slice(3);
-      return state.cwd === '~' ? '~/' + clean : state.cwd + '/' + clean;
+      let baseParts = [];
+      let rel = String(target).trim();
+      if (rel.startsWith('~/')) {
+        rel = rel.slice(2);
+      } else if (rel === '/home/survivor' || rel.startsWith('/home/survivor/')) {
+        rel = rel.slice('/home/survivor/'.length);
+      } else if (rel.startsWith('/')) {
+        rel = rel.slice(1);
+      } else if (state.cwd !== '~') {
+        baseParts = state.cwd.slice(2).split('/').filter(Boolean);
+      }
+      rel.split('/').forEach(seg => {
+        if (!seg || seg === '.') return;
+        if (seg === '..') { if (baseParts.length > 0) baseParts.pop(); }
+        else baseParts.push(seg);
+      });
+      return baseParts.length === 0 ? '~' : '~/' + baseParts.join('/');
+    }
+
+    function splitParentAndName(vpath) {
+      if (vpath === '~') return { dir: '~', name: '' };
+      const idx = vpath.lastIndexOf('/');
+      return { dir: vpath.slice(0, idx), name: vpath.slice(idx + 1) };
     }
 
     function isDirUnlocked(path) {
@@ -1352,91 +1483,93 @@
     }
 
     function cmdHelp() {
-      printPanel('AVAILABLE SHELL & CTF COMMANDS (v3.0 MEDIUM)', `
-        <div class="term-table-wrap">
-          <table class="term-table">
-            <thead><tr><th>หมวด</th><th>คำสั่ง</th><th>คำอธิบาย</th></tr></thead>
-            <tbody>
-              <tr><td>General Shell</td><td class="mono">ls [-la], cd, pwd, cat, clear, whoami, id, uname -a, date, history</td><td>คำสั่งพื้นฐาน Linux</td></tr>
-              <tr><td>Mission / Tools</td><td class="mono">mission, status, tools, hint &lt;1|2|3&gt;, show-clue &lt;1|2&gt;</td><td>ภารกิจ, ลิงก์เครื่องมือภายนอก, คำใบ้แบบหักเวลา</td></tr>
-              <tr><td>Stage 1 (Crypto)</td><td class="mono">verify &lt;file|--all&gt;, decrypt &lt;file&gt; --key &lt;S&gt;</td><td>ตรวจ SHA-256/Signature และถอดรหัส Base64+XOR</td></tr>
-              <tr><td>Stage 2 (Auth)</td><td class="mono">totp-qr &lt;BASE32&gt;, auth [--pin X --pass Y --clue Z --otp W]</td><td>แสดง QR/URI สำหรับ Authenticator และยืนยัน 4 ปัจจัย</td></tr>
-              <tr><td>Stage 3 (Authz)</td><td class="mono">authz-check, submit-cert &lt;f&gt; --code &lt;C&gt;, reissue-jwt, set-token &lt;JWT&gt;, request-extract</td><td>ตรวจและอัปเดตสิทธิ์ผ่าน HS256 JWT + RBAC/MLS/ABAC</td></tr>
-            </tbody>
-          </table>
-        </div>`, 'cyan');
+      printPanel('AVAILABLE SHELL & CTF COMMANDS (v3.2)', `
+        <div class="term-table-wrap"><table class="term-table">
+          <thead><tr><th>หมวด</th><th>คำสั่ง</th><th>คำอธิบาย</th></tr></thead>
+          <tbody>
+            <tr><td>General Shell</td><td class="mono">ls [-la] [dir], cd, pwd, cat, clear, whoami, id, uname -a, date, history</td><td>คำสั่งพื้นฐาน Linux</td></tr>
+            <tr><td>Mission / Helpers</td><td class="mono">mission, status, tools [1|2|3], hint [1|2|3] | hint &lt;stage&gt; &lt;1|2|3&gt;, show-clue &lt;1|2&gt;</td><td>ภารกิจ, ลิงก์เครื่องมือภายนอก, คำใบ้แบบหักเวลา</td></tr>
+            <tr><td>Stage 1 (Crypto)</td><td class="mono">verify &lt;file|--all&gt;, decrypt &lt;file&gt; --key &lt;K&gt;</td><td>ตรวจ SHA-256 และถอดรหัส XOR-Hex ด้วย DH Key</td></tr>
+            <tr><td>Stage 2 (Auth)</td><td class="mono">auth [--pin X --clue Y --otp Z]</td><td>ยืนยันตัวตน MFA 3 ปัจจัย + จำลอง Biometric</td></tr>
+            <tr><td>Stage 3 (Authz)</td><td class="mono">authz-check, submit-cert &lt;file&gt;, set-token &lt;JWT&gt;, request-extract</td><td>ตรวจสอบและยกระดับสิทธิ์ผ่าน HS256 JWT</td></tr>
+          </tbody>
+        </table></div>`, 'cyan');
     }
 
-    function cmdTools() {
-      if (state.cwd === '~/stage1_crypto' || state.cwd === '~') {
-        printPanel('EXTERNAL TOOLS :: STAGE 1 (CRYPTOGRAPHY)', `
-          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — ตรวจ SHA-256, From Base64, XOR (UTF-8)<br/>
-          • <a class="ext-link" href="https://www.wolframalpha.com/" target="_blank" rel="noopener noreferrer">WolframAlpha ↗</a> — คำนวณ <code>A^b mod p</code> สำหรับ Diffie-Hellman<br/>
-          • CLI อ้างอิง: <code>python3 -c "print(pow(A, b, p))"</code> และ <code>sha256sum</code>
-        `, 'cyan');
-      } else if (state.cwd === '~/stage2_auth') {
-        printPanel('EXTERNAL TOOLS :: STAGE 2 (ENTITY AUTHENTICATION)', `
-          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — ถอดรหัส Base64, From Hex, Reverse<br/>
-          • <a class="ext-link" href="https://datatracker.ietf.org/doc/html/rfc6238" target="_blank" rel="noopener noreferrer">RFC 6238 TOTP Spec ↗</a> — มาตรฐาน TOTP (SHA-1, 6 digits, 30s)<br/>
-          • แอปภายนอก: Google Authenticator / Authy / Microsoft Authenticator หรือ <code>oathtool --totp -b &lt;SECRET&gt;</code>
-        `, 'cyan');
+    function cmdTools(args = []) {
+      const requested = parseInt(args[0], 10);
+      const stage = [1, 2, 3].includes(requested) ? requested : getActiveStage();
+      const footerNote = '<div style="margin-top:6px; font-size:11.5px; color:var(--text-dim);">(เอกสารทฤษฎี/มาตรฐานถูกย้ายไปไว้ในคำสั่ง <code>hint 1–3</code> แล้ว)</div>';
+
+      if (stage === 1) {
+        printPanel('EXTERNAL CALCULATION TOOLS :: STAGE 1 (CRYPTOGRAPHY)', `
+          • <a class="ext-link" href="https://www.wolframalpha.com/" target="_blank" rel="noopener noreferrer">WolframAlpha ↗</a> — คำนวณเลขยกกำลัง Modulo ขนาดใหญ่สำหรับ Diffie-Hellman เช่น <code>B^a mod p</code> หรือ <code>PowerMod[B, a, p]</code><br/>
+          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — คำนวณแฮช <code>SHA-256</code> / <code>HMAC-SHA256</code> และถอดรหัส <em>From Hex &rarr; XOR (UTF-8)</em><br/>
+          • <strong>ตัวช่วยคำนวณออฟไลน์:</strong> Python <code>pow(B, a, p)</code> หรือ Browser DevTools Console (กด <code>F12</code>) ใช้ <code>BigInt</code>${footerNote}`, 'cyan');
+      } else if (stage === 2) {
+        printPanel('EXTERNAL CALCULATION TOOLS :: STAGE 2 (ENTITY AUTHENTICATION)', `
+          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — แปลงและตรวจข้อมูล <code>Base32</code>, <code>Hex</code> และ <code>HMAC-SHA1</code><br/>
+          • <a class="ext-link" href="https://www.wolframalpha.com/" target="_blank" rel="noopener noreferrer">WolframAlpha ↗</a> — ช่วยคำนวณรอบเวลา TOTP เช่น <code>floor(unix_time / 30)</code> หรือแปลงเลขฐาน<br/>
+          • <strong>แอป/CLI สร้างรหัส OTP:</strong> <strong>Google Authenticator</strong>, <strong>Authy</strong>, <strong>Microsoft Authenticator</strong> หรือ <code>oathtool --totp -b &lt;SECRET&gt;</code>${footerNote}`, 'cyan');
       } else {
-        printPanel('EXTERNAL TOOLS :: STAGE 3 (AUTHORIZATION)', `
-          • <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io Debugger ↗</a> — ถอดรหัส แก้ไข claims และ sign HS256 JWT ใหม่<br/>
-          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — ถอดรหัส Hex / Base64 / Reverse
-        `, 'cyan');
+        printPanel('EXTERNAL CALCULATION TOOLS :: STAGE 3 (AUTHORIZATION)', `
+          • <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io ↗</a> — ถอดโครงสร้าง แก้ไข payload และลงลายเซ็น <code>HS256</code> JWT<br/>
+          • <a class="ext-link" href="https://gchq.github.io/CyberChef/" target="_blank" rel="noopener noreferrer">CyberChef ↗</a> — ถอดรหัส <code>Base64URL</code>, จัดรูปแบบ JSON และตรวจ <code>HMAC-SHA256</code>${footerNote}`, 'cyan');
       }
     }
 
     function cmdHint(args) {
-      const stageNum = state.cwd === '~/stage3_authz' ? 3 : (state.cwd === '~/stage2_auth' ? 2 : 1);
-      const tier = parseInt(args[0], 10);
-      if (![1, 2, 3].includes(tier)) {
-        printPanel('TIERED HINT SYSTEM (หักเวลาเมื่อปลดล็อกครั้งแรกของแต่ละด่าน)', `
-          • <code>hint 1</code> — ฟรี (<code>00:00</code>) แนวคิดหลักของด่าน<br/>
-          • <code>hint 2</code> — หักเวลา <code>-02:00</code> ชี้ไฟล์และเครื่องมือที่ต้องใช้<br/>
-          • <code>hint 3</code> — หักเวลา <code>-05:00</code> บอกขั้นตอน/สูตรคำสั่ง (ยังต้องลงมือคำนวณหรือใช้เครื่องมือเอง)
-        `, 'amber');
+      let stageNum = getActiveStage();
+      let tier = parseInt(args[0], 10);
+
+      if (args.length >= 2) {
+        stageNum = parseInt(args[0], 10);
+        tier = parseInt(args[1], 10);
+      }
+
+      if (![1, 2, 3].includes(stageNum) || ![1, 2, 3].includes(tier)) {
+        printPanel(`TIERED HINT SYSTEM :: STAGE ${getActiveStage()} (หักเวลาครั้งเดียวต่อระดับต่อด่าน)`, `
+          • <code>hint 1</code> (-02:00) — แนวคิดหลักของด่าน<br/>
+          • <code>hint 2</code> (-05:00) — ชี้ไฟล์และเครื่องมือที่ต้องใช้<br/>
+          • <code>hint 3</code> (-10:00) — ขั้นตอนละเอียด (ไม่เฉลยค่าลับทั้งหมด)<br/>
+          <span style="font-size:11.5px; color:var(--text-dim);">ระบุหมายเลขด่านได้เช่น <code>hint 2 1</code> (ใช้ได้เฉพาะด่านที่ปลดล็อกแล้ว)</span>`, 'amber');
+        return;
+      }
+      if (!isStageUnlocked(stageNum)) {
+        Sound.error();
+        printLine(`<span class="c-red">[LOCKED]</span> ยังไม่สามารถเปิดคำใบ้ของ Stage ${stageNum} ได้ ต้องผ่านด่านก่อนหน้าก่อน`, 'thai');
         return;
       }
       const key = `${stageNum}-${tier}`;
-      let penaltyMsg = '<span class="badge badge-pass">UNLOCKED (NO EXTRA PENALTY)</span>';
+      let statusBadge = '<span class="badge badge-pass">UNLOCKED</span>';
       if (!state.unlockedHints[key]) {
         state.unlockedHints[key] = true;
-        state.hintsUsed += 1;
-        const pen = HINT_PENALTIES[tier];
-        if (pen > 0) {
-          state.penaltySeconds += pen;
-          state.remainingSec = Math.max(0, state.remainingSec - pen);
-          penaltyMsg = `<span class="badge badge-fail">PENALTY -${formatClock(pen)}</span>`;
-        } else {
-          penaltyMsg = '<span class="badge badge-pass">FREE</span>';
-        }
-        updateHUD();
+        const pen = HINT_PENALTY[tier];
+        state.remainingSec = Math.max(0, state.remainingSec - pen);
+        statusBadge = `<span class="badge badge-fail">PENALTY -${formatClock(pen)}</span>`;
       }
       Sound.beep();
-      printPanel(`HINT :: STAGE ${stageNum} — LEVEL ${tier} ${penaltyMsg}`, HINTS_DATA[stageNum][tier], 'amber');
+      printPanel(`HINT :: STAGE ${stageNum} LEVEL ${tier} ${statusBadge}`, HINTS[stageNum][tier], 'amber');
+      renderTimer();
     }
 
     function cmdMission() {
-      printPanel('MISSION BRIEFING :: OPERATION SURANAREE ZERO (2027) — v3.0 [MEDIUM]', `
-        ในปี <strong>2027</strong> เกิดการระบาดปริศนาทำให้ <strong>มหาวิทยาลัยเทคโนโลยีสุรนารี (มทส.)</strong> ถูกปิดตายเป็นเขตกักกันระดับสูงสุด เฮลิคอปเตอร์กู้ภัยจะบินผ่านเป็นครั้งสุดท้ายในเวลา <strong>2 ชั่วโมง</strong>
+      printPanel('MISSION BRIEFING :: OPERATION SURANAREE ZERO (2027) — v3.2', `
+        ปี <strong>2027</strong> เกิดการระบาดปริศนาทำให้ <strong>มทส.</strong> ถูกปิดตายเป็นเขตกักกันระดับสูงสุด เฮลิคอปเตอร์กู้ภัยจะบินผ่านเป็นครั้งสุดท้ายในเวลา <strong>2 ชั่วโมง</strong>
         <ol style="margin:8px 0 4px 20px;">
-          <li><strong>Cryptography</strong> (<code>~/stage1_crypto</code>) — ตรวจ SHA-256 / Signature, คำนวณ Diffie-Hellman และถอดรหัส <code>Base64+XOR</code></li>
-          <li><strong>Entity Authentication</strong> (<code>~/stage2_auth</code>) — ยืนยัน 4 ปัจจัยด้วย RFC 6238 TOTP จากแอปภายนอก (ไม่มี widget อัตโนมัติ!)</li>
-          <li><strong>Authorization</strong> (<code>~/stage3_authz</code>) — วิเคราะห์และ re-sign HS256 JWT บน <strong>jwt.io</strong> ตามหลัก RBAC/MLS/ABAC</li>
+          <li><strong>Cryptography</strong> (<code>~/stage1_crypto</code>) — ตรวจ SHA-256 Signature และคำนวณ BigInt Diffie-Hellman (ไม่มีเบาะแสภาคสนามในด่านนี้)</li>
+          <li><strong>Entity Authentication</strong> (<code>~/stage2_auth</code>) — MFA 3 ปัจจัยด้วย <strong>CLUE-1 (<code>${escapeHtml(CLUE1_IMG_NAME)}</code>)</strong> และ RFC 6238 TOTP จากแอปภายนอก</li>
+          <li><strong>Authorization</strong> (<code>~/stage3_authz</code>) — แก้ไข/เซ็น <strong>HS256 JWT</strong> ด้วย <strong>CLUE-2 (<code>${escapeHtml(CLUE2_IMG_NAME)}</code>)</strong> เพื่ออนุมัติเที่ยวบินอพยพ</li>
         </ol>
-        <div style="margin-top:8px; color:var(--green-soft);">เริ่มภารกิจ: <code>cd stage1_crypto</code> &rarr; <code>ls -la</code> (ใช้ <code>tools</code> ดูเครื่องมือภายนอก)</div>
-      `, 'amber');
+        <div style="margin-top:8px; color:var(--green-soft);">เริ่มภารกิจ: <code>cd stage1_crypto</code> &rarr; <code>ls -la</code></div>`, 'amber');
     }
 
     function cmdStatus() {
       printPanel('SYSTEM & MISSION STATUS', `
         <div class="term-table-wrap"><table class="term-table"><tbody>
           <tr><th>Current Directory</th><td class="mono c-cyan">${state.cwd}</td></tr>
-          <tr><th>Role / MLS</th><td class="mono">${state.role} / ${state.mls}</td></tr>
-          <tr><th>ABAC Attributes</th><td class="mono">bio_status=${state.bioStatus} | zone=${state.zone}</td></tr>
-          <tr><th>Hints Used / Penalty</th><td class="mono c-amber">${state.hintsUsed} hints (-${formatClock(state.penaltySeconds)})</td></tr>
+          <tr><th>Role / MLS</th><td class="mono">${escapeHtml(state.role)} / ${escapeHtml(state.mls)}</td></tr>
+          <tr><th>ABAC Attributes</th><td class="mono">bio_status=${escapeHtml(state.bioStatus)} | aircraft=${escapeHtml(state.aircraft)} | zone=${escapeHtml(state.zone)}</td></tr>
           <tr><th>Stage 1 (Crypto)</th><td>${state.stage1Done ? '<span class="badge badge-pass">CLEARED</span> ' + state.flags.s1 : '<span class="badge badge-warn">IN PROGRESS</span>'}</td></tr>
           <tr><th>Stage 2 (Auth)</th><td>${state.stage2Done ? '<span class="badge badge-pass">CLEARED</span> ' + state.flags.s2 : (state.stage1Done ? '<span class="badge badge-warn">UNLOCKED</span>' : '<span class="badge badge-fail">LOCKED</span>')}</td></tr>
           <tr><th>Stage 3 (Authz)</th><td>${state.stage3Done ? '<span class="badge badge-pass">EXTRACTED</span> ' + state.flags.final : (state.stage2Done ? '<span class="badge badge-warn">UNLOCKED</span>' : '<span class="badge badge-fail">LOCKED</span>')}</td></tr>
@@ -1444,126 +1577,163 @@
     }
 
     function cmdLs(args) {
-      const showHidden = args.some(a => a.includes('a'));
-      const list = (FS_DIRS[state.cwd] || []).filter(item => showHidden || !item.startsWith('.'));
-      if (args.some(a => a.includes('l'))) {
+      let flagStr = '';
+      const pathArgs = [];
+      args.forEach(a => {
+        if (a.startsWith('-') && a.length > 1) flagStr += a.slice(1);
+        else pathArgs.push(a);
+      });
+      const showHidden = flagStr.includes('a');
+      const longFormat = flagStr.includes('l');
+
+      const targetPath = pathArgs.length > 0 ? resolveVirtualPath(pathArgs[0]) : state.cwd;
+
+      // Check if target is a directory
+      if (FS_DIRS[targetPath] !== undefined) {
+        if (!isDirUnlocked(targetPath)) {
+          printLine(`<span class="c-red">[PERMISSION DENIED]</span> ต้องผ่านด่านก่อนหน้าจึงจะดูรายการใน <code>${escapeHtml(targetPath)}</code> ได้`, 'thai');
+          Sound.error();
+          return;
+        }
+        const list = FS_DIRS[targetPath].filter(item => showHidden || !item.startsWith('.'));
+        renderLsList(targetPath, list, longFormat);
+        return;
+      }
+
+      // Check if target is a single file
+      const { dir, name } = splitParentAndName(targetPath);
+      if (FS_DIRS[dir] && FS_DIRS[dir].includes(name)) {
+        if (!isDirUnlocked(dir)) {
+          printLine(`<span class="c-red">[PERMISSION DENIED]</span> ต้องผ่านด่านก่อนหน้าก่อน`, 'thai');
+          Sound.error();
+          return;
+        }
+        renderLsList(dir, [name], longFormat);
+        return;
+      }
+
+      printLine(`<span class="c-red">ls: cannot access '${escapeHtml(pathArgs[0] || targetPath)}': No such file or directory</span>`);
+      Sound.error();
+    }
+
+    function renderLsList(baseDir, list, longFormat) {
+      const makeEntry = (name) => {
+        const fullPath = baseDir === '~' ? '~/' + name : baseDir + '/' + name;
+        const isDir = FS_DIRS[fullPath] !== undefined;
+        const locked = isDir && !isDirUnlocked(fullPath);
+        const cls = locked ? 'ls-locked' : (isDir ? 'ls-dir' : (name.startsWith('.') ? 'ls-hidden' : 'ls-file'));
+        return { name, fullPath, isDir, locked, cls };
+      };
+      if (longFormat) {
         const rows = list.map(name => {
-          const isDir = FS_DIRS['~/' + name] !== undefined && state.cwd === '~';
-          const locked = isDir && !isDirUnlocked('~/' + name);
-          const perm = isDir ? (locked ? 'd---------' : 'drwxr-xr-x') : (name.startsWith('.') ? '-rw-------' : '-rw-r--r--');
+          const e = makeEntry(name);
+          const perm = e.isDir ? (e.locked ? 'd---------' : 'drwxr-xr-x') : (name.startsWith('.') ? '-rw-------' : '-rw-r--r--');
           const owner = name.startsWith('.') ? 'root' : state.user;
-          const cls = locked ? 'ls-locked' : (isDir ? 'ls-dir' : (name.startsWith('.') ? 'ls-hidden' : 'ls-file'));
-          const tag = locked ? ' <span class="badge badge-fail">LOCKED</span>' : (name.startsWith('.') ? ' <span class="badge badge-warn">HIDDEN</span>' : '');
-          return `<div><span class="c-muted">${perm} 1 ${owner} sut  4096 Dec 28 2026</span> <span class="ls-item ${cls}" onclick="quickOpenItem('${name}', ${isDir})">${name}${isDir ? '/' : ''}</span>${tag}</div>`;
+          const tag = e.locked ? ' <span class="badge badge-fail">LOCKED</span>' : (name.startsWith('.') ? ' <span class="badge badge-warn">HIDDEN</span>' : '');
+          return `<div><span class="c-muted">${perm} 1 ${owner} sut  4096 Dec 28 2026</span> <span class="ls-item ${e.cls}" onclick="quickOpenItem('${e.fullPath}', ${e.isDir})">${e.name}${e.isDir ? '/' : ''}</span>${tag}</div>`;
         }).join('');
         printLine(rows);
       } else {
         const items = list.map(name => {
-          const isDir = FS_DIRS['~/' + name] !== undefined && state.cwd === '~';
-          const locked = isDir && !isDirUnlocked('~/' + name);
-          const cls = locked ? 'ls-locked' : (isDir ? 'ls-dir' : (name.startsWith('.') ? 'ls-hidden' : 'ls-file'));
-          return `<span class="ls-item ${cls}" onclick="quickOpenItem('${name}', ${isDir})">${name}${isDir ? '/' : ''}</span>`;
+          const e = makeEntry(name);
+          return `<span class="ls-item ${e.cls}" onclick="quickOpenItem('${e.fullPath}', ${e.isDir})">${e.name}${e.isDir ? '/' : ''}</span>`;
         }).join('');
         printLine(`<div class="ls-grid">${items}</div>`);
       }
     }
-    window.quickOpenItem = (name, isDir) => { executeCommand(isDir ? `cd ${name}` : `cat ${name}`); inputEl.focus(); };
+    window.quickOpenItem = (fullPath, isDir) => { executeCommand(isDir ? `cd ${fullPath}` : `cat ${fullPath}`); inputEl.focus(); };
 
     function cmdCat(file) {
       if (!file) { printLine('<span class="c-red">usage: cat &lt;filename&gt;</span>'); Sound.error(); return; }
-      const key = state.cwd === '~' ? file : `${state.cwd}/${file}`;
-      if (key === 'README.txt') { cmdMission(); return; }
+      const vpath = resolveVirtualPath(file);
+      if (FS_DIRS[vpath] !== undefined) {
+        printLine(`<span class="c-red">cat: ${escapeHtml(file)}: Is a directory</span>`);
+        Sound.error();
+        return;
+      }
+      const { dir, name } = splitParentAndName(vpath);
+      if (!FS_DIRS[dir] || !FS_DIRS[dir].includes(name)) {
+        printLine(`<span class="c-red">cat: ${escapeHtml(file)}: No such file</span>`);
+        Sound.error();
+        return;
+      }
+      if (!isDirUnlocked(dir)) {
+        printLine(`<span class="c-red">[PERMISSION DENIED]</span> ต้องผ่านด่านก่อนหน้าจึงจะอ่าน <code>${escapeHtml(vpath)}</code> ได้`, 'thai');
+        Sound.error();
+        return;
+      }
+
+      if (vpath === '~/README.txt') { cmdMission(); return; }
 
       // Stage 1
-      if (key === '~/stage1_crypto/briefing.txt') {
+      if (vpath === '~/stage1_crypto/briefing.txt') {
         printPanel('FILE :: ~/stage1_crypto/briefing.txt', `
-          ศูนย์บัญชาการ (HQ) ส่งสัญญาณวิทยุมา 4 ชุด (<code>packet_A..D.msg</code>) มีเพียง <strong>1 ชุดเท่านั้น</strong> ที่ SHA-256 และ HQ Signature ถูกต้อง<br/>
-          1) ใช้ <code>verify --all</code> เพื่อคัดกรองซองสัญญาณจริง<br/>
-          2) อ่าน <code>dh_handshake.log</code> และดู <code>show-clue 1</code> เพื่อคำนวณ Diffie-Hellman Shared Secret <code>S</code><br/>
-          3) ถอดรหัสด้วย <code>decrypt &lt;file&gt; --key &lt;S&gt;</code> (หรือตรวจสอบขั้นตอนซ่อนใน <code>ls -la</code>)`);
+          ศูนย์บัญชาการ (HQ) ส่งสัญญาณวิทยุมา 3 ชุด (<code>packet_A.msg</code>, <code>packet_B.msg</code>, <code>packet_C.msg</code>) มีเพียง <strong>1 ชุดเท่านั้น</strong> ที่ผ่านการตรวจ SHA-256 Signature<br/><br/>
+          1) รัน <code>verify --all</code> เพื่อคัดกรองซองสัญญาณจริง<br/>
+          2) อ่าน <code>dh_params.txt</code> แล้วคำนวณกุญแจร่วม <code>K = B^a mod p</code> ด้วยเครื่องมือภายนอก<br/>
+          3) ถอดรหัสซองสัญญาณจริงด้วย <code>decrypt &lt;file&gt; --key &lt;K&gt;</code>`);
         return;
       }
-      if (key === '~/stage1_crypto/hq_pubkey.pem') {
-        printPanel('FILE :: ~/stage1_crypto/hq_pubkey.pem', `<div style="font-family:var(--font-mono); font-size:12px;">-----BEGIN HQ PUBLIC KEY-----<br/>Key-ID: HQ-CMD-ALPHA-2027 (HMAC-SHA256 / FIPS 180-4)<br/>Trusted-Fingerprint: <span class="c-cyan">${HQ_PUBKEY_FP}</span><br/>-----END HQ PUBLIC KEY-----</div>`, 'cyan');
+      if (vpath === '~/stage1_crypto/hq_pubkey.pem') {
+        printPanel('FILE :: ~/stage1_crypto/hq_pubkey.pem', `<div style="font-family:var(--font-mono); font-size:12px;">-----BEGIN HQ PUBLIC KEY-----<br/>Key-ID: HQ-CMD-ALPHA-2027 (SHA-256)<br/>Trusted-Fingerprint: <span class="c-cyan">${HQ_PUBKEY_FP}</span><br/>Expected-Signature: <span class="c-green">${PKT_B_SIG}</span><br/>-----END HQ PUBLIC KEY-----</div>`, 'cyan');
         return;
       }
-      if (key === '~/stage1_crypto/dh_handshake.log') {
-        printPanel('FILE :: ~/stage1_crypto/dh_handshake.log', `
+      if (vpath === '~/stage1_crypto/dh_params.txt') {
+        printPanel('FILE :: ~/stage1_crypto/dh_params.txt', `
           <div style="font-family:var(--font-mono); font-size:12px;">
             p = <span class="c-cyan">${DH_P}</span><br/>
             g = <span class="c-cyan">${DH_G}</span><br/>
-            HQ_PUBLIC_A = <span class="c-amber">${HQ_PUBLIC_A}</span><br/>
-            SURVIVOR_PUBLIC_B = <span class="c-green">${SURVIVOR_PUBLIC_B}</span>  (sanity check: pow(g, b, p))<br/>
-            # survivor_private_b = numeric digits extracted from Field Clue #1<br/>
-            # Shared Secret: S = pow(HQ_PUBLIC_A, survivor_private_b, p)
-          </div>`, 'cyan');
-        return;
-      }
-      if (key === '~/stage1_crypto/field_clue_01.info') {
-        printPanel('FILE :: ~/stage1_crypto/field_clue_01.info', `
-          <span class="badge badge-warn">DEMO PLACEHOLDER</span> — ดูภาพจำลองได้ด้วยคำสั่ง <code>show-clue 1</code> (นำตัวเลขบนป้ายไปใช้เป็น <code>survivor_private_b</code>)`, 'amber');
-        return;
-      }
-      if (key === '~/stage1_crypto/.radio_notes') {
-        printPanel('HIDDEN FILE :: ~/stage1_crypto/.radio_notes', `
-          Cipher Pipeline สำหรับถอดรหัสสัญญาณ HQ:<br/>
-          <code>Base64( XOR_BYTES( UTF8(plaintext), UTF8(String(S)) ) )</code><br/>
-          CyberChef Recipe: <em>From Base64</em> &rarr; <em>XOR (Key: &lt;S&gt;, Format: UTF8)</em>`, 'amber');
-        return;
-      }
-      if (state.cwd === '~/stage1_crypto' && PACKETS[file]) {
-        const p = PACKETS[file];
-        printPanel(`FILE :: ~/stage1_crypto/${file}`, `
-          <div style="font-family:var(--font-mono); font-size:12px;">
-            SENDER: <span class="c-white">${p.sender}</span> | TS: <span class="c-muted">${p.timestamp}</span><br/>
-            DECLARED_SHA256: <span class="c-amber">${p.declaredSha256}</span><br/>
-            DECLARED_SIG: <span class="c-amber">${p.declaredSig}</span><br/>
-            PAYLOAD_B64:
+            survivor_private_a = <span class="c-amber">${SURVIVOR_PRIV_A}</span><br/>
+            survivor_public_A  = <span class="c-green">${SURVIVOR_PUB_A}</span><br/>
+            hq_public_B        = <span class="c-amber">${HQ_PUB_B}</span><br/>
+            # Formula (WolframAlpha): ${HQ_PUB_B}^${SURVIVOR_PRIV_A} mod ${DH_P} (or PowerMod[B, a, p])
           </div>
-          ${makeCopyBox(p.payloadB64, 'COPY PAYLOAD_B64')}`);
+          ${makeCopyBox(`${HQ_PUB_B}^${SURVIVOR_PRIV_A} mod ${DH_P}`, 'COPY WOLFRAM')}
+          ${makeCopyBox(`pow(${HQ_PUB_B}, ${SURVIVOR_PRIV_A}, ${DH_P})`, 'COPY PYTHON')}`, 'cyan');
+        return;
+      }
+      if (dir === '~/stage1_crypto' && PACKETS[name]) {
+        const p = PACKETS[name];
+        printPanel(`FILE :: ~/stage1_crypto/${name}`, `
+          <div style="font-family:var(--font-mono); font-size:12px;">
+            SENDER: <span class="c-white">${p.sender}</span><br/>
+            CIPHER: XOR-HEX (UTF-8)<br/>
+            SIGNATURE: <span class="c-amber">${p.declaredSig}</span><br/>
+            PAYLOAD_HEX:
+          </div>
+          ${makeCopyBox(p.cipherHex, 'COPY HEX')}`);
         return;
       }
 
       // Stage 2
-      if (key === '~/stage2_auth/checkpoint.txt') {
-        if (!state.stage1Done) { printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 1 ก่อน</span>', 'thai'); Sound.error(); return; }
+      if (vpath === '~/stage2_auth/checkpoint.txt') {
         printPanel('FILE :: ~/stage2_auth/checkpoint.txt', `
-          ยืนยันตัวตน <strong>4 ปัจจัย</strong> (ไม่มีกล่อง Live TOTP อัตโนมัติแล้ว — ต้องสร้างจากแอป Authenticator ภายนอก!):<br/>
-          1) <strong>EVAC_PIN</strong> จากด่านที่ 1<br/>
-          2) <strong>BACKUP_PASS</strong> จากไฟล์ <code>survivor_note.enc</code><br/>
-          3) <strong>Location Code</strong> จากเบาะแสภาคสนามจุดที่ 2 (<code>show-clue 2</code>)<br/>
-          4) <strong>Live 6-digit TOTP</strong> จาก secret ที่ซ่อนอยู่ในระบบ (<code>ls -la</code>)`);
+          กรุณายืนยันตัวตนด้วย <strong>MFA 3 ปัจจัย</strong> (ไม่มีกล่อง Live TOTP อัตโนมัติแล้ว):<br/>
+          • <strong>Factor 1 (Knowledge):</strong> <code>EVAC_PIN</code> จากด่านที่ 1<br/>
+          • <strong>Factor 2 (Location-based):</strong> รหัสจาก <strong>CLUE-1</strong> (<code>show-clue 1</code>)<br/>
+          • <strong>Factor 3 (TOTP):</strong> รหัส 6 หลักจากแอป Authenticator ภายนอก (<code>cat mfa_setup.info</code>)`);
         return;
       }
-      if (key === '~/stage2_auth/survivor_note.enc') {
-        printPanel('FILE :: ~/stage2_auth/survivor_note.enc', `
-          <div style="font-size:12px; color:var(--text-dim);">Multi-layer encoded backup passphrase (Base64 &rarr; Hex &rarr; Reverse):</div>
-          ${makeCopyBox(SURVIVOR_NOTE_ENC, 'COPY BLOB')}`, 'cyan');
+      if (vpath === '~/stage2_auth/field_clue_01.info') {
+        printPanel('FILE :: ~/stage2_auth/field_clue_01.info', `
+          <strong>CLUE-1</strong> — หมุดพิกัด GNSS ปูนล้อมรั้วเหล็กขาว-แดง พื้นที่สาธารณะริมสระน้ำ มทส.<br/>
+          พิมพ์ <code>show-clue 1</code> เพื่อเปิดรูปถ่าย <code>${escapeHtml(CLUE1_IMG_NAME)}</code>`, 'cyan');
         return;
       }
-      if (key === '~/stage2_auth/auth_policy.conf') {
-        printPanel('FILE :: ~/stage2_auth/auth_policy.conf', `
-          <div style="font-family:var(--font-mono); font-size:12px;">
-            MFA_REQUIRED=4 (PIN + BACKUP_PASS + LOCATION + TOTP)<br/>
-            TOTP_STANDARD=RFC 6238 (HMAC-SHA1, 6 digits, 30s period, ±1 step skew)<br/>
-            HELPER_CMD=totp-qr &lt;DECODED_BASE32_SECRET&gt;
-          </div>`);
-        return;
-      }
-      if (key === '~/stage2_auth/field_clue_02.info') {
-        printPanel('FILE :: ~/stage2_auth/field_clue_02.info', `<span class="badge badge-warn">DEMO PLACEHOLDER</span> — ดูภาพจำลองจุดที่ 2 ด้วยคำสั่ง <code>show-clue 2</code>`, 'amber');
-        return;
-      }
-      if (key === '~/stage2_auth/.totp_seed.enc') {
-        printPanel('HIDDEN FILE :: ~/stage2_auth/.totp_seed.enc', `
-          <div style="font-size:12px; color:var(--text-dim);">Base64-encoded otpauth:// URI สำหรับแอป Authenticator:</div>
-          ${makeCopyBox(TOTP_SEED_ENC, 'COPY BASE64')}`, 'amber');
+      if (vpath === '~/stage2_auth/mfa_setup.info') {
+        printPanel('FILE :: ~/stage2_auth/mfa_setup.info (RFC 6238 TOTP)', `
+          <div style="font-size:12.5px;">นำ Base32 Secret หรือ URI ด้านล่างไปเพิ่มใน <strong>Google Authenticator / Authy / Microsoft Authenticator</strong>:</div>
+          <div style="font-size:11.5px; color:var(--text-dim); margin-top:6px;">Base32 Secret (SHA1, 6 digits, 30s):</div>
+          ${makeCopyBox(TOTP_BASE32_SECRET, 'COPY SECRET')}
+          <div style="font-size:11.5px; color:var(--text-dim);">otpauth:// URI:</div>
+          ${makeCopyBox(OTPAUTH_URI, 'COPY URI')}
+          <div style="font-size:12px;">CLI ตัวอย่าง: <code>oathtool --totp -b ${TOTP_BASE32_SECRET}</code></div>`, 'cyan');
         return;
       }
 
       // Stage 3
-      if (key === '~/stage3_authz/acl_matrix.txt') {
-        printPanel('ACCESS CONTROL MATRIX (ACM) & MLS HIERARCHY', `
+      if (vpath === '~/stage3_authz/acl_matrix.txt') {
+        printPanel('ACCESS CONTROL MATRIX (ACM) :: ~/stage3_authz/acl_matrix.txt', `
           <div class="term-table-wrap"><table class="term-table">
             <thead><tr><th>ROLE \\ OBJECT</th><th>weather_log</th><th>bio_cert</th><th>role_policy</th><th>helipad_extract</th></tr></thead>
             <tbody>
@@ -1572,122 +1742,163 @@
               <tr><td class="mono c-cyan">FLIGHT_OPS</td><td class="mono c-green">R</td><td class="mono c-green">R</td><td class="mono c-green">R</td><td class="mono c-green">R / X</td></tr>
               <tr><td class="mono c-green">COMMANDER</td><td class="mono c-green">R / W</td><td class="mono c-green">R / W</td><td class="mono c-green">R / W</td><td class="mono c-green">R / W / X</td></tr>
             </tbody>
-          </table></div>
-          <div style="font-size:12px; color:var(--text-dim);">MLS Hierarchy: <code>UNCLASSIFIED &lt; CONFIDENTIAL &lt; SECRET &lt; TOP_SECRET</code> (Bell-LaPadula: No Read Up, No Write Down)</div>`, 'cyan');
+          </table></div>`, 'cyan');
         return;
       }
-      if (key === '~/stage3_authz/policy.rules') {
+      if (vpath === '~/stage3_authz/policy.rules') {
         printPanel('AUTHORIZATION POLICY RULES :: ~/stage3_authz/policy.rules', `
-          เงื่อนไขทั้ง <strong>5 ข้อ</strong> สำหรับคำสั่ง <code>request-extract</code>:
+          คำสั่ง <code>request-extract</code> ต้องผ่านครบทั้ง <strong>7 เงื่อนไข</strong> (ตรวจสอบด้วย <code>authz-check</code>):
           <ol style="margin:6px 0 0 20px;">
-            <li><strong>RBAC:</strong> <code>role</code> ∈ <code>[FLIGHT_OPS, COMMANDER]</code></li>
-            <li><strong>MLS:</strong> <code>clearance</code> ∈ <code>[SECRET, TOP_SECRET]</code></li>
-            <li><strong>ABAC (bio):</strong> <code>bio_status == NEGATIVE</code></li>
-            <li><strong>ABAC (zone):</strong> <code>zone == HELIPAD_ZONE</code></li>
-            <li><strong>Rule-Based:</strong> <code>evac_token == EVAC-S2-994A</code> + Valid HS256 JWT Signature + Timer &gt; 0</li>
+            <li><strong>JWT Signature:</strong> HS256 ถูกต้องตาม Emergency Key</li>
+            <li><strong>RBAC:</strong> <code>role</code> ∈ [<code>FLIGHT_OPS</code>, <code>COMMANDER</code>]</li>
+            <li><strong>MLS:</strong> <code>mls</code> ∈ [<code>SECRET</code>, <code>TOP_SECRET</code>]</li>
+            <li><strong>ABAC (Cert):</strong> ยืนยัน <code>submit-cert bio_scan.cert</code></li>
+            <li><strong>ABAC (Bio):</strong> <code>bio_status == NEGATIVE</code></li>
+            <li><strong>ABAC (Aircraft):</strong> <code>aircraft == &lt;CLUE-2&gt;</code></li>
+            <li><strong>ABAC/Rule:</strong> <code>zone == HELIPAD_ZONE</code>, <code>evac_token == EVAC-S2-994A</code> และเวลา &gt; 0</li>
           </ol>`);
         return;
       }
-      if (key === '~/stage3_authz/session.jwt') {
-        if (!state.sessionJwt) { printLine('<span class="c-red">session.jwt ยังไม่ถูกสร้าง (ต้องผ่าน Stage 2 ก่อน)</span>', 'thai'); return; }
+      if (vpath === '~/stage3_authz/session.jwt') {
+        if (!state.currentJwt) { printLine('<span class="c-red">session.jwt ยังไม่ถูกสร้าง (ต้องผ่าน Stage 2 ก่อน)</span>', 'thai'); return; }
         printPanel('FILE :: ~/stage3_authz/session.jwt (REAL HS256 JWT)', `
-          <div style="font-size:12px;">คัดลอกไปตรวจสอบ/แก้ไขที่ <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">Open jwt.io ↗</a></div>
-          ${makeCopyBox(state.sessionJwt, 'COPY JWT')}
-          <div style="font-size:11.5px; color:var(--text-dim);">หลัง sign JWT ใหม่แล้วให้รัน <code>set-token &lt;NEW_JWT&gt;</code></div>`, 'cyan');
+          <div style="font-size:12px;">ตรวจสอบและ sign ใหม่ได้ที่ <a class="ext-link" href="https://jwt.io/" target="_blank" rel="noopener noreferrer">jwt.io ↗</a></div>
+          ${makeCopyBox(state.currentJwt, 'COPY JWT')}
+          <div style="font-size:11.5px; color:var(--text-dim);">ส่งกลับเข้าระบบด้วยคำสั่ง <code>set-token &lt;SIGNED_HS256_JWT&gt;</code></div>`, 'cyan');
         return;
       }
-      if (key === '~/stage3_authz/bio_scan.cert') {
-        printPanel('FILE :: ~/stage3_authz/bio_scan.cert', `
-          <div style="font-size:12px;">LAB_REF_HEX (ถอดรหัส Hex ใน CyberChef เพื่อใช้กับ <code>submit-cert bio_scan.cert --code &lt;CODE&gt;</code>):</div>
-          ${makeCopyBox(BIO_CERT_HEX, 'COPY HEX')}`, 'cyan');
-        return;
-      }
-      if (key === '~/stage3_authz/audit_log.txt') {
-        printPanel('FILE :: ~/stage3_authz/audit_log.txt', `
+      if (vpath === '~/stage3_authz/bio_scan.cert') {
+        printPanel('MEDICAL CERTIFICATE :: ~/stage3_authz/bio_scan.cert', `
           <div style="font-family:var(--font-mono); font-size:12px;">
-            [2027-12-28 16:40:12] WARN  CWE-798 ALERT: Hardcoded HS256 JWT secret backup detected.<br/>
-            [2027-12-28 16:41:05] INFO  Check hidden dotfile via <span class="c-cyan">ls -la</span>
+            CERT_ID: SUT-MED-2027-CLEAR<br/>
+            STATUS: <span class="c-green">NEGATIVE (UNINFECTED)</span><br/>
+            ACTION: รัน <span class="c-cyan">submit-cert bio_scan.cert</span>
+          </div>`, 'cyan');
+        return;
+      }
+      if (vpath === '~/stage3_authz/field_clue_02.info') {
+        printPanel('FILE :: ~/stage3_authz/field_clue_02.info', `
+          <strong>CLUE-2</strong> — เฮลิคอปเตอร์สีแดง-ขาว 'ทรัพยากร-๑๑๐๒' กระทรวงทรัพยากรธรรมชาติและสิ่งแวดล้อม พื้นที่สาธารณะ มทส.<br/>
+          พิมพ์ <code>show-clue 2</code> เพื่อเปิดรูปถ่าย <code>${escapeHtml(CLUE2_IMG_NAME)}</code>`, 'amber');
+        return;
+      }
+      if (vpath === '~/stage3_authz/audit_log.txt') {
+        printPanel('AUDIT LOG :: ~/stage3_authz/audit_log.txt', `
+          <div style="font-family:var(--font-mono); font-size:12px;">
+            [2027-12-28 16:40:12] WARN  Commander offline. Emergency HS256 delegation enabled.<br/>
+            [2027-12-28 16:41:05] INFO  Hidden config: <span class="c-amber">.emergency_override.conf</span> (use <span class="c-cyan">ls -la</span>)
           </div>`, 'amber');
         return;
       }
-      if (key === '~/stage3_authz/.jwt_secret.bak') {
-        printPanel('HIDDEN FILE :: ~/stage3_authz/.jwt_secret.bak', `
-          <div style="font-size:12px; color:var(--text-dim);">Encoded HS256 signing secret (Base64 &rarr; Reverse):</div>
-          ${makeCopyBox(JWT_SECRET_BAK_ENC, 'COPY SECRET_BAK')}`, 'amber');
+      if (vpath === '~/stage3_authz/.emergency_override.conf') {
+        printPanel('HIDDEN CONFIG :: ~/stage3_authz/.emergency_override.conf', `
+          <div style="font-family:var(--font-mono); font-size:12px;">
+            SIGNING_ALG=<span class="c-cyan">HS256</span><br/>
+            SECRET_TEMPLATE=<span class="c-amber">MEDEVAC-&lt;CLUE2_AIRCRAFT_MODEL&gt;</span><br/>
+            REQUIRED_ROLE=<span class="c-cyan">FLIGHT_OPS</span> (or COMMANDER)<br/>
+            REQUIRED_MLS=<span class="c-cyan">SECRET</span> (or TOP_SECRET)<br/>
+            REQUIRED_BIO_STATUS=<span class="c-green">NEGATIVE</span> (must also run submit-cert bio_scan.cert)<br/>
+            REQUIRED_AIRCRAFT=<span class="c-amber">&lt;CLUE2_AIRCRAFT_MODEL&gt;</span><br/>
+            REQUIRED_ZONE=<span class="c-green">HELIPAD_ZONE</span><br/>
+            # Usage: set-token &lt;SIGNED_HS256_JWT&gt;
+          </div>`, 'amber');
         return;
       }
+    }
 
-      printLine(`<span class="c-red">cat: ${escapeHtml(file)}: No such file</span>`);
-      Sound.error();
+    function normalizePacketName(raw) {
+      const vpath = resolveVirtualPath(raw);
+      const { dir, name } = splitParentAndName(vpath);
+      if (dir === '~/stage1_crypto' && PACKETS[name]) return name;
+      return null;
     }
 
     function cmdVerify(args) {
-      if (state.cwd !== '~/stage1_crypto') { printLine('<span class="c-amber">กรุณาเข้าไปที่ cd ~/stage1_crypto ก่อน</span>', 'thai'); return; }
-      const targets = (!args[0] || args[0] === '--all') ? Object.keys(PACKETS) : [args[0]];
-      const rows = targets.map(name => {
+      const targets = (!args[0] || args[0] === '--all') ? Object.keys(PACKETS) : args;
+      const rows = targets.map(raw => {
+        const name = normalizePacketName(raw);
+        if (!name) return `<tr><td class="mono">${escapeHtml(raw)}</td><td colspan="4" class="c-red">Packet not found</td></tr>`;
         const p = PACKETS[name];
-        if (!p) return `<tr><td class="mono">${escapeHtml(name)}</td><td colspan="3" class="c-red">Not found</td></tr>`;
-        const realSha = sha256Hex(p.payloadB64);
-        const realSig = hmacSha256Hex(HQ_SIGN_LABEL, p.payloadB64);
-        const shaOk = realSha === p.declaredSha256;
-        const sigOk = realSig === p.declaredSig;
-        const badge = (shaOk && sigOk)
-          ? '<span class="badge badge-pass">[VALID SHA-256 + HQ SIG]</span>'
-          : (!shaOk ? '<span class="badge badge-fail">[SHA-256 MISMATCH]</span>' : '<span class="badge badge-warn">[UNTRUSTED SIG]</span>');
-        return `<tr><td class="mono c-cyan">${name}</td><td class="mono" style="font-size:11px;">${realSha.slice(0, 20)}...</td><td>${badge}</td><td>${p.note}</td></tr>`;
+        const computedFull = sha256Hex('HQ-CMD-ALPHA:' + p.cipherHex);
+        const matches = computedFull === p.declaredSig;
+        const badge = matches
+          ? '<span class="badge badge-pass">[VALID - HQ VERIFIED]</span>'
+          : (p.trustReason === 'untrusted_sender'
+            ? '<span class="badge badge-warn">[UNTRUSTED - UNKNOWN SENDER]</span>'
+            : '<span class="badge badge-fail">[INVALID - HASH MISMATCH]</span>');
+        return `<tr>
+          <td class="mono c-cyan">${name}</td>
+          <td class="mono" style="font-size:11px;">${computedFull.slice(0, 16)}...</td>
+          <td class="mono" style="font-size:11px;">${p.declaredSig.slice(0, 16)}...</td>
+          <td>${badge}</td>
+          <td>${p.note}</td>
+        </tr>`;
       }).join('');
-      printPanel(`REAL SHA-256 & HMAC-SHA256 VERIFICATION (vs ${HQ_PUBKEY_FP})`, `
+      printPanel(`SHA-256 SIGNATURE VERIFICATION (vs ${HQ_PUBKEY_FP})`, `
         <div class="term-table-wrap"><table class="term-table">
-          <thead><tr><th>Packet</th><th>Computed SHA-256</th><th>Result</th><th>หมายเหตุ</th></tr></thead>
+          <thead><tr><th>Packet</th><th>Computed SHA-256</th><th>Declared Sig</th><th>Result</th><th>หมายเหตุ</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>`, 'cyan');
       Sound.beep();
     }
 
     function cmdDecrypt(args) {
-      if (state.cwd !== '~/stage1_crypto') { printLine('<span class="c-amber">กรุณาเข้าไปที่ cd ~/stage1_crypto ก่อน</span>', 'thai'); return; }
-      const file = args[0];
-      const keyIdx = args.indexOf('--key');
-      const key = keyIdx !== -1 ? args[keyIdx + 1] : null;
-      if (!file || !key) { printLine('<span class="c-red">usage: decrypt &lt;packet_file&gt; --key &lt;DH_SECRET&gt;</span>'); Sound.error(); return; }
-      const p = PACKETS[file];
-      if (!p) { printLine(`<span class="c-red">decrypt: ${escapeHtml(file)}: No such packet</span>`); Sound.error(); return; }
-
-      const decoded = bytesToUtf8(xorBytes(base64ToBytes(p.payloadB64), key));
-      if (file === 'packet_C.msg' && key === DH_SHARED_S && decoded.includes('EVAC_PIN=8427')) {
+      let fileArg = null;
+      let key = null;
+      for (let i = 0; i < args.length; i++) {
+        const tok = args[i];
+        if (tok === '--key') {
+          if (i + 1 >= args.length) {
+            printLine('<span class="c-red">usage: decrypt &lt;packet_file&gt; --key &lt;DH_SECRET&gt;</span>');
+            Sound.error();
+            return;
+          }
+          key = stripQuotes(args[++i]);
+        } else if (tok.startsWith('--key=')) {
+          key = stripQuotes(tok.slice(6));
+        } else if (!fileArg) {
+          fileArg = tok;
+        }
+      }
+      if (!fileArg || !key) {
+        printLine('<span class="c-red">usage: decrypt &lt;packet_file&gt; --key &lt;DH_SECRET&gt;</span>');
+        Sound.error();
+        return;
+      }
+      const name = normalizePacketName(fileArg);
+      if (!name) {
+        printLine(`<span class="c-red">decrypt: ${escapeHtml(fileArg)}: No such packet</span>`);
+        Sound.error();
+        return;
+      }
+      const p = PACKETS[name];
+      const decoded = xorDecryptFromHex(p.cipherHex, key);
+      if (name === 'packet_B.msg' && key === DH_SECRET && decoded && decoded.includes('EVAC_PIN=7394')) {
         state.stage1Done = true;
-        state.flags.s1 = 'FLAG{SUT_CRYP70_DH_V3R1F13D}';
+        state.flags.s1 = 'FLAG{SUT_CRY_DH_S1GN4L_V3R1F13D}';
         Sound.success();
         printPanel('DECRYPTION SUCCESSFUL :: STAGE 1 CLEARED!', `
           <pre style="font-family:var(--font-mono); font-size:12.5px; color:var(--green); white-space:pre-wrap; margin-bottom:8px;">${escapeHtml(decoded)}</pre>
-          <div>ปลดล็อกด่านที่ 2 แล้ว! พิมพ์ <code>cd ../stage2_auth</code> เพื่อดำเนินการต่อ<br/>FLAG: <span class="badge badge-pass">${state.flags.s1}</span></div>`);
+          <div>ปลดล็อก <code>~/stage2_auth</code> แล้ว! พิมพ์ <code>cd ../stage2_auth</code> (หรือ <code>cd ~/stage2_auth</code>)<br/>FLAG: <span class="badge badge-pass">${state.flags.s1}</span></div>`);
         updateHUD();
       } else {
         Sound.error();
-        const reason = file !== 'packet_C.msg' ? 'packet นี้ไม่ใช่ซองสัญญาณจริงจาก HQ' : 'กุญแจ DH Shared Secret ไม่ถูกต้อง';
-        printPanel('[DECRYPTION FAILED]', `${reason} — ผลลัพธ์ที่ได้:<br/><code style="color:var(--red); word-break:break-all;">${escapeHtml(decoded.slice(0, 64))}...</code>`, 'red');
+        const preview = (decoded || '').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '·').slice(0, 64);
+        printPanel('[DECRYPTION FAILED]', `กุญแจหรือซองสัญญาณไม่ถูกต้อง ผลลัพธ์ที่ได้:<br/><code style="color:var(--red); word-break:break-all;">${escapeHtml(preview)}...</code>`, 'red');
       }
     }
 
-    function cmdTotpQr(args) {
-      if (!state.stage1Done) { printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 1 ก่อน</span>', 'thai'); Sound.error(); return; }
-      const sec = (args[0] || '').trim().toUpperCase();
-      if (sec !== TOTP_SECRET_B32) {
-        Sound.error();
-        printLine('<span class="c-red">[ERR] Base32 secret ไม่ถูกต้อง — ถอดรหัสไฟล์ซ่อน .totp_seed.enc ด้วย CyberChef ก่อน</span>', 'thai');
+    function verifyStage2Factors(pin, clue, otp) {
+      if (authScanInFlight) return;
+      if (state.stage2Done) {
+        printPanel('[ALREADY AUTHENTICATED]', `ยืนยันตัวตน Stage 2 สำเร็จไปแล้ว (<code>${state.flags.s2}</code>) — พิมพ์ <code>cd ~/stage3_authz</code> เพื่อไปด่าน 3`, 'cyan');
         return;
       }
-      Sound.beep();
-      openTotpQrModal();
-    }
-
-    function verifyStage2Factors(pin, pass, clue, otp) {
       const errors = [];
-      if (String(pin).trim() !== '8427') errors.push('Factor 1 (EVAC_PIN) ไม่ถูกต้อง');
-      if (String(pass).trim().toUpperCase() !== 'HELIPAD-ZERO') errors.push('Factor 2 (BACKUP_PASS) ไม่ถูกต้อง');
-      if (String(clue).trim().toUpperCase() !== 'E-09') errors.push('Factor 3 (Location Field Clue #2) ไม่ถูกต้อง');
-      const validOtps = [computeTOTP(TOTP_SECRET_B32, -1), computeTOTP(TOTP_SECRET_B32, 0), computeTOTP(TOTP_SECRET_B32, 1)];
-      if (!validOtps.includes(String(otp).trim())) errors.push('Factor 4 (RFC 6238 TOTP) ไม่ตรง — ตรวจสอบเวลาอุปกรณ์และ secret');
+      if (String(pin).trim() !== '7394') errors.push('Factor 1 (EVAC_PIN) ไม่ถูกต้อง');
+      if (String(clue).trim().toUpperCase() !== CLUE1_CODE) errors.push('Factor 2 (Location CLUE-1) ไม่ถูกต้อง');
+      const validOtps = [computeTOTP(TOTP_BASE32_SECRET, -1), computeTOTP(TOTP_BASE32_SECRET, 0), computeTOTP(TOTP_BASE32_SECRET, 1)];
+      if (!validOtps.includes(String(otp).trim())) errors.push('Factor 3 (RFC 6238 TOTP) ไม่ถูกต้อง — ตรวจสอบแอป Authenticator และเวลาอุปกรณ์');
 
       if (errors.length > 0) {
         Sound.error();
@@ -1695,157 +1906,204 @@
         return;
       }
 
+      authScanInFlight = true;
       const box = printPanel('BIOMETRIC VERIFICATION (SIMULATED FOR WEB DEMO)', `<div id="bio-scan-text" style="font-family:var(--font-mono); font-size:12.5px; color:var(--cyan);">[SCANNING] Retina &amp; facial landmark check... [░░░░░░░░░░] 10%</div>`, 'cyan');
       [
         { d: 350, t: 'Comparing facial geometry template... [████░░░░░░] 40%' },
-        { d: 750, t: 'Verifying liveness signature... [████████░░] 78%' },
+        { d: 750, t: 'Verifying liveness & pulse signature... [████████░░] 78%' },
         { d: 1150, t: '[BIOMETRIC MATCH: 98.4%] — Identity Confirmed!' }
-      ].forEach(st => setTimeout(() => { const el = box.querySelector('#bio-scan-text'); if (el) el.textContent = st.t; }, st.d));
+      ].forEach(st => scheduleTimeout(() => {
+        const el = box.querySelector('#bio-scan-text');
+        if (el) el.textContent = st.t;
+      }, st.d));
 
-      setTimeout(() => {
+      scheduleTimeout(() => {
+        authScanInFlight = false;
         state.stage2Done = true;
         state.user = 'ops';
         state.host = 'sut-evac-hub';
         state.zone = 'HELIPAD_ZONE';
         state.evacToken = 'EVAC-S2-994A';
-        state.flags.s2 = 'FLAG{MFA_RFC6238_L0C4T10N}';
-        const iat = Math.floor(Date.now() / 1000);
-        state.sessionJwt = signJwtHS256({
-          sub: 'ops@sut-evac-hub', role: 'SURVIVOR', clearance: 'UNCLASSIFIED',
-          bio_status: 'UNKNOWN', zone: 'HELIPAD_ZONE', evac_token: 'EVAC-S2-994A',
-          iat, exp: iat + 7200
-        }, JWT_SECRET);
+        state.currentJwt = signJwtHS256(STARTER_JWT_PAYLOAD, JWT_SECRET);
         state.jwtValid = true;
+        state.flags.s2 = 'FLAG{MFA_GNSS004_C0NF1RM3D}';
         Sound.success();
         printPanel('ENTITY AUTHENTICATION PASSED :: STAGE 2 CLEARED!', `
-          ผ่านครบทั้ง 4 ปัจจัย (+ จำลอง Biometric Match 98.4%)<br/>
-          • สร้างไฟล์ <code>session.jwt</code> (real HS256 JWT) ใน <code>~/stage3_authz</code> เรียบร้อย<br/>
+          ยืนยันตัวตนสำเร็จครบทั้ง 3 ปัจจัย (+ จำลอง Biometric Match 98.4%)<br/>
+          • ออก Session Token: <code>EVAC-S2-994A</code> | อัปเดต <code>zone = HELIPAD_ZONE</code><br/>
+          • สร้างไฟล์ <code>session.jwt</code> ใน <code>~/stage3_authz</code> แล้ว<br/>
           • FLAG: <span class="badge badge-pass">${state.flags.s2}</span><br/>
-          พิมพ์ <code>cd ../stage3_authz</code> เพื่อดำเนินการต่อ`);
+          พิมพ์ <code>cd ../stage3_authz</code> (หรือ <code>cd ~/stage3_authz</code>) เพื่อดำเนินการต่อ`);
         updateHUD();
       }, 1450);
     }
 
     function cmdAuth(args) {
       if (!state.stage1Done) { printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 1 ก่อน</span>', 'thai'); Sound.error(); return; }
-      const pIdx = args.indexOf('--pin'), paIdx = args.indexOf('--pass'), cIdx = args.indexOf('--clue'), oIdx = args.indexOf('--otp');
-      if (pIdx !== -1 && paIdx !== -1 && cIdx !== -1 && oIdx !== -1) {
-        verifyStage2Factors(args[pIdx + 1], args[paIdx + 1], args[cIdx + 1], args[oIdx + 1]);
+      if (state.stage2Done) {
+        printPanel('[ALREADY AUTHENTICATED]', `ยืนยันตัวตน Stage 2 สำเร็จไปแล้ว (<code>${state.flags.s2}</code>) — พิมพ์ <code>cd ~/stage3_authz</code> เพื่อไปด่าน 3`, 'cyan');
         return;
       }
-      authWizard = { step: 1, pin: '', pass: '', clue: '' };
-      printPanel('INTERACTIVE 4-FACTOR MFA WIZARD', `ตอบคำถามทีละขั้นบน prompt ด้านล่าง (พิมพ์ <code>cancel</code> เพื่อยกเลิก)`, 'cyan');
+      if (authScanInFlight) {
+        printLine('<span class="c-amber">[SCAN IN PROGRESS] กรุณารอการตรวจสอบ Biometric ให้เสร็จสิ้น...</span>', 'thai');
+        return;
+      }
+      const hasAnyFlag = args.some(a => a.startsWith('--pin') || a.startsWith('--clue') || a.startsWith('--otp'));
+      if (hasAnyFlag) {
+        let pin = null, clue = null, otp = null;
+        for (let i = 0; i < args.length; i++) {
+          const tok = args[i];
+          if (tok === '--pin' && i + 1 < args.length) pin = stripQuotes(args[++i]);
+          else if (tok.startsWith('--pin=')) pin = stripQuotes(tok.slice(6));
+          else if (tok === '--clue' && i + 1 < args.length) clue = stripQuotes(args[++i]);
+          else if (tok.startsWith('--clue=')) clue = stripQuotes(tok.slice(7));
+          else if (tok === '--otp' && i + 1 < args.length) otp = stripQuotes(args[++i]);
+          else if (tok.startsWith('--otp=')) otp = stripQuotes(tok.slice(6));
+        }
+        if (!pin || !clue || !otp) {
+          Sound.error();
+          printLine('<span class="c-red">usage: auth --pin &lt;PIN&gt; --clue &lt;CLUE1&gt; --otp &lt;6-DIGIT-TOTP&gt;</span>');
+          return;
+        }
+        verifyStage2Factors(pin, clue, otp);
+        return;
+      }
+      authWizard = { step: 1, pin: '', clue: '' };
+      printPanel('INTERACTIVE MFA WIZARD STARTED', `ตอบคำถามทีละขั้นบน prompt ด้านล่าง (พิมพ์ <code>cancel</code> เพื่อยกเลิก)`, 'cyan');
       updateHUD();
     }
 
     function cmdSubmitCert(args) {
-      if (state.cwd !== '~/stage3_authz') { printLine('<span class="c-amber">กรุณาเข้าไปที่ cd ~/stage3_authz ก่อน</span>', 'thai'); return; }
-      const cIdx = args.indexOf('--code');
-      const code = cIdx !== -1 ? (args[cIdx + 1] || '').trim().toUpperCase() : '';
-      if (args[0] !== 'bio_scan.cert' || code !== BIO_CERT_CODE) {
+      if (!state.stage2Done) { printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 2 ก่อน</span>', 'thai'); Sound.error(); return; }
+      const raw = args[0] || '';
+      const vpath = resolveVirtualPath(raw);
+      if (vpath !== '~/stage3_authz/bio_scan.cert') {
+        printLine('<span class="c-red">usage: submit-cert bio_scan.cert</span>');
         Sound.error();
-        printLine('<span class="c-red">usage: submit-cert bio_scan.cert --code &lt;DECODED_HEX_CODE&gt;</span>');
         return;
       }
-      state.bioStatus = 'NEGATIVE';
-      const iat = Math.floor(Date.now() / 1000);
-      state.sessionJwt = signJwtHS256({
-        sub: 'ops@sut-evac-hub', role: state.role, clearance: state.mls,
-        bio_status: state.bioStatus, zone: state.zone, evac_token: state.evacToken,
-        iat, exp: iat + 7200
-      }, JWT_SECRET);
+      state.certVerified = true;
       Sound.success();
-      printPanel('MEDICAL CERTIFICATE ACCEPTED', `อัปเดต <code>bio_status = NEGATIVE</code> แล้ว (พิมพ์ <code>reissue-jwt</code> เพื่อดูโทเคนล่าสุด)`);
-      updateHUD();
+      printPanel('MEDICAL CERTIFICATE VERIFIED', `ยืนยันใบรับรอง <code>bio_scan.cert</code> สำเร็จ (<code>certVerified = true</code>) — อย่าลืมระบุ <code>"bio_status": "NEGATIVE"</code> ใน JWT ด้วยนะครับ`);
+      cmdAuthzCheck();
     }
 
     function cmdSetToken(args) {
-      const token = (args[0] || '').trim();
+      if (!state.stage2Done) { printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 2 ก่อน</span>', 'thai'); Sound.error(); return; }
+      const token = stripQuotes(args[0] || '');
       const parts = token.split('.');
       if (parts.length !== 3) {
         Sound.error();
-        printLine('<span class="c-red">[INVALID JWT] ต้องมีโครงสร้าง header.payload.signature (3 ส่วนคั่นด้วยจุด)</span>', 'thai');
+        printLine('<span class="c-red">[INVALID JWT] โครงสร้างต้องมี 3 ส่วนคั่นด้วยจุด (header.payload.signature)</span>', 'thai');
+        return;
+      }
+      const hb = base64UrlDecodeBytes(parts[0]);
+      const pb = base64UrlDecodeBytes(parts[1]);
+      if (!hb || !pb) {
+        Sound.error();
+        printLine('<span class="c-red">[INVALID JWT] Base64URL ไม่ถูกต้อง</span>', 'thai');
         return;
       }
       let header, payload;
       try {
-        header = JSON.parse(bytesToUtf8(base64UrlToBytes(parts[0])));
-        payload = JSON.parse(bytesToUtf8(base64UrlToBytes(parts[1])));
+        header = JSON.parse(bytesToUtf8(hb));
+        payload = JSON.parse(bytesToUtf8(pb));
       } catch (e) {
         Sound.error();
-        printLine('<span class="c-red">[INVALID JWT] ไม่สามารถถอดรหัส Base64URL / JSON ได้</span>', 'thai');
+        printLine('<span class="c-red">[INVALID JWT] JSON ภายในโทเคนเสียหาย</span>', 'thai');
+        return;
+      }
+      if (!header || typeof header !== 'object' || Array.isArray(header) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        Sound.error();
+        printLine('<span class="c-red">[INVALID JWT] Header และ Payload ต้องเป็น JSON Object</span>', 'thai');
         return;
       }
       if (String(header.alg || '').toLowerCase() === 'none') {
         Sound.error();
-        printPanel('[SECURITY BLOCK] alg: "none" ATTACK REJECTED', `ระบบป้องกันช่องโหว่ JWT algorithm confusion — ไม่อนุญาตให้ใช้ <code>alg: "none"</code> ต้องลงลายเซ็นด้วย <code>HS256</code> และ secret ที่ถูกต้องเท่านั้น`, 'red');
+        printPanel('[BLOCKED: alg=none attack rejected]', `ระบบปฏิเสธโทเคนที่ไม่ลงลายเซ็น (<code>alg: "none"</code>) กรุณาลงลายเซ็นด้วย <code>HS256</code> และ emergency key ที่ถูกต้อง`, 'red');
         return;
       }
       if (header.alg !== 'HS256') {
         Sound.error();
-        printLine(`<span class="c-red">[REJECTED] รองรับเฉพาะ alg: HS256 (พบ ${escapeHtml(header.alg)})</span>`, 'thai');
+        printLine(`<span class="c-red">[REJECTED] รองรับเฉพาะ HS256 (พบ ${escapeHtml(header.alg || 'missing')})</span>`, 'thai');
         return;
       }
-      const expectedSig = bytesToBase64Url(hmacSha256Bytes(JWT_SECRET, `${parts[0]}.${parts[1]}`));
+      const expectedSig = base64UrlEncodeBytes(hmacSha256Bytes(utf8ToBytes(JWT_SECRET), utf8ToBytes(`${parts[0]}.${parts[1]}`)));
       if (parts[2] !== expectedSig) {
         Sound.error();
-        printPanel('[INVALID JWT SIGNATURE]', `Signature ไม่ตรงกับค่า HMAC-SHA256 ที่คำนวณจาก secret — ตรวจสอบ secret ใน <strong>jwt.io</strong> อีกครั้ง`, 'red');
+        printPanel('[INVALID JWT SIGNATURE]', `Signature ไม่ตรงกับการตรวจสอบ HMAC-SHA256 — ตรวจสอบ secret template ใน <code>.emergency_override.conf</code> และ <strong>CLUE-2</strong> อีกครั้ง`, 'red');
         return;
       }
-      state.sessionJwt = token;
+      state.currentJwt = token;
       state.jwtValid = true;
-      if (payload.role) state.role = String(payload.role);
-      if (payload.clearance) state.mls = String(payload.clearance);
-      if (payload.bio_status) state.bioStatus = String(payload.bio_status);
-      if (payload.zone) state.zone = String(payload.zone);
-      if (payload.evac_token) state.evacToken = String(payload.evac_token);
+      state.role = String(payload.role || 'SURVIVOR');
+      state.mls = String(payload.mls || 'UNCLASSIFIED');
+      state.bioStatus = String(payload.bio_status || 'UNKNOWN');
+      state.aircraft = String(payload.aircraft || 'NONE');
+      state.zone = String(payload.zone || 'QUARANTINE_OUTER');
+      state.evacToken = payload.evac_token ? String(payload.evac_token) : null;
       Sound.success();
-      printPanel('JWT VERIFIED & SESSION UPDATED', `ยืนยัน HS256 Signature สำเร็จ! อัปเดตสิทธิ์ปัจจุบัน: ROLE=<code>${escapeHtml(state.role)}</code>, MLS=<code>${escapeHtml(state.mls)}</code>, bio_status=<code>${escapeHtml(state.bioStatus)}</code>`);
+      printPanel('JWT VERIFIED & SESSION UPDATED', `ยืนยันลายเซ็น HS256 สำเร็จ — อัปเดต claims และตรวจสอบสิทธิ์ล่าสุด:`);
       updateHUD();
+      cmdAuthzCheck();
     }
 
     function cmdAuthzCheck() {
-      const c1 = state.role === 'FLIGHT_OPS' || state.role === 'COMMANDER';
-      const c2 = state.mls === 'SECRET' || state.mls === 'TOP_SECRET';
-      const c3a = state.bioStatus === 'NEGATIVE';
-      const c3b = state.zone === 'HELIPAD_ZONE';
-      const c4 = state.evacToken === 'EVAC-S2-994A' && state.jwtValid && state.remainingSec > 0;
+      const c1 = state.jwtValid;
+      const c2 = state.role === 'FLIGHT_OPS' || state.role === 'COMMANDER';
+      const c3 = state.mls === 'SECRET' || state.mls === 'TOP_SECRET';
+      const c4 = state.certVerified === true;
+      const c5 = state.bioStatus === 'NEGATIVE';
+      const c6 = state.aircraft === CLUE2_CODE;
+      const c7 = state.zone === 'HELIPAD_ZONE' && state.evacToken === 'EVAC-S2-994A' && state.remainingSec > 0;
       const b = ok => ok ? '<span class="badge badge-pass">PASS</span>' : '<span class="badge badge-fail">FAIL</span>';
-      printPanel('LIVE AUTHORIZATION POLICY ENGINE CHECK', `
+
+      printPanel('LIVE AUTHORIZATION POLICY ENGINE CHECK (7 CONDITIONS)', `
         <div class="term-table-wrap"><table class="term-table">
-          <thead><tr><th>Model</th><th>เงื่อนไข</th><th>ค่าปัจจุบัน</th><th>ผลลัพธ์</th></tr></thead>
+          <thead><tr><th>#</th><th>Model</th><th>เงื่อนไขที่ตรวจสอบ</th><th>ค่าปัจจุบัน</th><th>ผลลัพธ์</th></tr></thead>
           <tbody>
-            <tr><td class="mono">RBAC</td><td>role ∈ [FLIGHT_OPS, COMMANDER]</td><td class="mono">${escapeHtml(state.role)}</td><td>${b(c1)}</td></tr>
-            <tr><td class="mono">MLS</td><td>clearance ∈ [SECRET, TOP_SECRET]</td><td class="mono">${escapeHtml(state.mls)}</td><td>${b(c2)}</td></tr>
-            <tr><td class="mono">ABAC</td><td>bio_status == NEGATIVE</td><td class="mono">${escapeHtml(state.bioStatus)}</td><td>${b(c3a)}</td></tr>
-            <tr><td class="mono">ABAC</td><td>zone == HELIPAD_ZONE</td><td class="mono">${escapeHtml(state.zone)}</td><td>${b(c3b)}</td></tr>
-            <tr><td class="mono">Rule-Based</td><td>Valid Token + HS256 Sig + Timer &gt; 0</td><td class="mono">${escapeHtml(state.evacToken || 'NONE')}</td><td>${b(c4)}</td></tr>
+            <tr><td class="mono">1</td><td class="mono">JWT Signature</td><td>Valid HS256 signed with emergency key</td><td class="mono">${state.jwtValid ? 'VALID' : 'INVALID'}</td><td>${b(c1)}</td></tr>
+            <tr><td class="mono">2</td><td class="mono">RBAC</td><td>role ∈ [FLIGHT_OPS, COMMANDER]</td><td class="mono">${escapeHtml(state.role)}</td><td>${b(c2)}</td></tr>
+            <tr><td class="mono">3</td><td class="mono">MLS</td><td>mls ∈ [SECRET, TOP_SECRET]</td><td class="mono">${escapeHtml(state.mls)}</td><td>${b(c3)}</td></tr>
+            <tr><td class="mono">4</td><td class="mono">ABAC (Cert)</td><td>submit-cert bio_scan.cert</td><td class="mono">${state.certVerified}</td><td>${b(c4)}</td></tr>
+            <tr><td class="mono">5</td><td class="mono">ABAC (Bio)</td><td>bio_status == NEGATIVE</td><td class="mono">${escapeHtml(state.bioStatus)}</td><td>${b(c5)}</td></tr>
+            <tr><td class="mono">6</td><td class="mono">ABAC (Aircraft)</td><td>aircraft == CLUE-2</td><td class="mono">${escapeHtml(state.aircraft)}</td><td>${b(c6)}</td></tr>
+            <tr><td class="mono">7</td><td class="mono">ABAC / Rule</td><td>zone == HELIPAD_ZONE, token, timer &gt; 0</td><td class="mono">zone=${escapeHtml(state.zone)}, token=${escapeHtml(state.evacToken || 'NONE')}, t=${formatClock(state.remainingSec)}</td><td>${b(c7)}</td></tr>
           </tbody>
-        </table></div>`, (c1 && c2 && c3a && c3b && c4) ? '' : 'amber');
+        </table></div>`, (c1 && c2 && c3 && c4 && c5 && c6 && c7) ? '' : 'amber');
     }
 
     function cmdRequestExtract() {
-      const denied = [];
-      if (state.role !== 'FLIGHT_OPS' && state.role !== 'COMMANDER') denied.push('[DENIED by RBAC] Role ต้องเป็น FLIGHT_OPS หรือ COMMANDER');
-      if (state.mls !== 'SECRET' && state.mls !== 'TOP_SECRET') denied.push('[DENIED by MLS] Clearance ต้องเป็น SECRET ขึ้นไป');
-      if (state.bioStatus !== 'NEGATIVE') denied.push('[DENIED by ABAC] bio_status ต้องเป็น NEGATIVE');
-      if (state.zone !== 'HELIPAD_ZONE') denied.push('[DENIED by ABAC] zone ต้องเป็น HELIPAD_ZONE');
-      if (state.evacToken !== 'EVAC-S2-994A' || !state.jwtValid) denied.push('[DENIED by Rule-Based] Token หรือ JWT signature ไม่ถูกต้อง');
-      if (denied.length > 0) {
+      if (!state.stage2Done) {
         Sound.error();
-        printPanel('EXTRACTION REQUEST DENIED', denied.map(d => `• <span style="color:var(--red);">${d}</span>`).join('<br/>'), 'red');
+        printLine('<span class="c-red">[PERMISSION DENIED] ต้องผ่าน Stage 1 และ Stage 2 ก่อนจึงจะขออพยพได้</span>', 'thai');
+        return;
+      }
+      const ok = state.jwtValid
+        && (state.role === 'FLIGHT_OPS' || state.role === 'COMMANDER')
+        && (state.mls === 'SECRET' || state.mls === 'TOP_SECRET')
+        && state.certVerified === true
+        && state.bioStatus === 'NEGATIVE'
+        && state.aircraft === CLUE2_CODE
+        && state.zone === 'HELIPAD_ZONE'
+        && state.evacToken === 'EVAC-S2-994A'
+        && state.remainingSec > 0;
+
+      if (!ok) {
+        Sound.error();
+        printPanel('EXTRACTION REQUEST DENIED', 'ยังไม่ผ่านเงื่อนไข Authorization ครบทั้ง 7 ข้อ กรุณาตรวจสอบตารางด้านล่าง:', 'red');
+        cmdAuthzCheck();
         return;
       }
 
       state.stage3Done = true;
-      state.flags.s3 = 'FLAG{JWT_AUTHZ_M4ST3R}';
+      state.flags.s3 = 'FLAG{AUTHZ_AS350B_M4ST3R}';
       state.flags.final = 'FLAG{SURANAREE_ZERO_EXTRACTED_2027}';
-      const rawElapsed = Math.max(0, INITIAL_SECONDS - state.remainingSec - state.penaltySeconds);
-      const effectiveTime = rawElapsed + state.penaltySeconds;
+      if (state.finishedElapsedSec === null) state.finishedElapsedSec = INITIAL_SECONDS - state.remainingSec;
       Sound.extract();
       updateHUD();
 
-      printPanel('★ EXTRACTION APPROVED :: RESCUE-SUT-07 INBOUND ★', `
+      printPanel('★ EXTRACTION APPROVED :: RESCUE-SUT-07 (AS350B) INBOUND ★', `
         <div class="finale-grid">
           <div class="radar-box" aria-hidden="true">
             <div class="radar-ring" style="width:120px; height:120px;"></div>
@@ -1854,11 +2112,9 @@
           </div>
           <div>
             <div style="font-size:15px; font-weight:700; color:var(--cyan); margin-bottom:6px;">
-              CALLSIGN: RESCUE-SUT-07 — เฮลิคอปเตอร์กำลังลงจอดที่ลานจอด มทส.!
+              CALLSIGN: RESCUE-SUT-07 (AS350B) — เฮลิคอปเตอร์กำลังลงจอดที่ลานจอด มทส.!
             </div>
-            <div style="font-size:12.5px; margin-bottom:8px;">
-              Raw Elapsed: <code>${formatClock(rawElapsed)}</code> | Hint Penalties: <code>+${formatClock(state.penaltySeconds)}</code> (${state.hintsUsed} hints) | <strong>Effective Time: <code>${formatClock(effectiveTime)}</code></strong>
-            </div>
+            <div style="margin-bottom:8px;">เวลาที่ใช้ไป: <code>${formatClock(state.finishedElapsedSec)}</code> / <code>02:00:00</code></div>
             <div class="term-table-wrap"><table class="term-table"><tbody>
               <tr><th>Stage 1 (Crypto)</th><td class="mono c-green">${state.flags.s1}</td></tr>
               <tr><th>Stage 2 (Entity Auth)</th><td class="mono c-green">${state.flags.s2}</td></tr>
@@ -1866,15 +2122,7 @@
               <tr><th>FINAL FLAG</th><td class="mono c-cyan c-bold">${state.flags.final}</td></tr>
             </tbody></table></div>
           </div>
-        </div>
-        <div class="term-table-wrap" style="margin-top:10px;"><table class="term-table">
-          <thead><tr><th colspan="2">KEY SECURITY TAKEAWAYS (สำหรับรายงาน PDF และการนำเสนอ)</th></tr></thead>
-          <tbody>
-            <tr><td class="mono">Cryptography</td><td>ใช้ SHA-256 และ Digital Signature คัดกรองข้อมูลก่อนถอดรหัส และใช้ Diffie-Hellman แลกกุญแจร่วมอย่างปลอดภัย</td></tr>
-            <tr><td class="mono">Entity Authentication</td><td>Multi-Factor Authentication (RFC 6238 TOTP + Location + Knowledge) ป้องกันการเข้าถึงแม้ปัจจัยใดปัจจัยหนึ่งหลุด</td></tr>
-            <tr><td class="mono">Authorization &amp; CWE-798</td><td>ห้ามเก็บ JWT secret ไว้ในไฟล์สำรอง/ซอร์สโค้ด และควรบังคับตรวจสอบทั้ง RBAC, MLS, ABAC และ signature เสมอ</td></tr>
-          </tbody>
-        </table></div>`, 'cyan');
+        </div>`, 'cyan');
     }
 
     /* =====================================================================
@@ -1889,13 +2137,24 @@
         if (trimmed.toLowerCase() === 'cancel') {
           authWizard = null; printLine('<span class="c-amber">[MFA WIZARD CANCELLED]</span>'); updateHUD(); return;
         }
-        if (authWizard.step === 1) { authWizard.pin = trimmed; authWizard.step = 2; updateHUD(); return; }
-        if (authWizard.step === 2) { authWizard.pass = trimmed; authWizard.step = 3; updateHUD(); return; }
-        if (authWizard.step === 3) { authWizard.clue = trimmed; authWizard.step = 4; updateHUD(); return; }
-        if (authWizard.step === 4) {
-          const { pin, pass, clue } = authWizard;
+        if (authWizard.step === 1) {
+          authWizard.pin = trimmed;
+          authWizard.step = 2;
+          printLine('<span class="c-muted">  → บันทึก EVAC_PIN แล้ว กรุณากรอกรหัส CLUE-1 ต่อ</span>', 'thai');
+          updateHUD();
+          return;
+        }
+        if (authWizard.step === 2) {
+          authWizard.clue = trimmed;
+          authWizard.step = 3;
+          printLine('<span class="c-muted">  → บันทึกรหัส CLUE-1 แล้ว กรุณากรอกรหัส TOTP 6 หลักล่าสุด</span>', 'thai');
+          updateHUD();
+          return;
+        }
+        if (authWizard.step === 3) {
+          const { pin, clue } = authWizard;
           authWizard = null; updateHUD();
-          verifyStage2Factors(pin, pass, clue, trimmed);
+          verifyStage2Factors(pin, clue, trimmed);
           return;
         }
       }
@@ -1909,20 +2168,20 @@
         case 'help': cmdHelp(); break;
         case 'mission': cmdMission(); break;
         case 'status': cmdStatus(); break;
-        case 'tools': cmdTools(); break;
+        case 'tools': cmdTools(args); break;
         case 'hint': cmdHint(args); break;
         case 'clear': outEl.innerHTML = ''; break;
         case 'pwd': printLine(`<span class="c-cyan">${state.cwd}</span>`); break;
         case 'whoami': printLine(`<span class="c-green">${state.user}</span>`); break;
-        case 'id': printLine(`uid=1001(${state.user}) gid=1001(${state.role.toLowerCase()}) mls=${state.mls} zone=${state.zone} bio=${state.bioStatus}`); break;
-        case 'uname': printLine('Linux sut-quarantine 6.8.0-zero-evac-v3 #2027 SMP x86_64 GNU/Linux'); break;
+        case 'id': printLine(`uid=1001(${state.user}) gid=1001(${state.role.toLowerCase()}) mls=${state.mls} zone=${state.zone} bio=${state.bioStatus} aircraft=${state.aircraft}`); break;
+        case 'uname': printLine('Linux sut-quarantine 6.8.0-zero-v3.2 #2027 SMP x86_64 GNU/Linux'); break;
         case 'date': printLine(new Date().toString()); break;
         case 'history': printLine(state.history.map((h, i) => ` ${String(i + 1).padStart(3, ' ')}  ${escapeHtml(h)}`).join('\n')); break;
         case 'ls': cmdLs(args); break;
         case 'cd': {
-          const dest = resolvePath(args[0]);
+          const dest = resolveVirtualPath(args[0]);
           if (!FS_DIRS[dest]) { printLine(`<span class="c-red">cd: ${escapeHtml(args[0] || '')}: No such directory</span>`); Sound.error(); }
-          else if (!isDirUnlocked(dest)) { printLine(`<span class="c-red">[PERMISSION DENIED]</span> ต้องผ่านด่านก่อนหน้าจึงจะเข้า <code>${dest}</code> ได้`, 'thai'); Sound.error(); }
+          else if (!isDirUnlocked(dest)) { printLine(`<span class="c-red">[PERMISSION DENIED]</span> ต้องผ่านด่านก่อนหน้าจึงจะเข้า <code>${escapeHtml(dest)}</code> ได้`, 'thai'); Sound.error(); }
           else { state.cwd = dest; Sound.beep(); updateHUD(); }
           break;
         }
@@ -1935,15 +2194,10 @@
         }
         case 'verify': cmdVerify(args); break;
         case 'decrypt': cmdDecrypt(args); break;
-        case 'totp-qr': cmdTotpQr(args); break;
         case 'auth': cmdAuth(args); break;
-        case 'reissue-jwt':
-          if (!state.sessionJwt) printLine('<span class="c-red">ยังไม่มี session.jwt</span>');
-          else printPanel('CURRENT session.jwt', makeCopyBox(state.sessionJwt, 'COPY JWT'), 'cyan');
-          break;
-        case 'set-token': cmdSetToken(args); break;
         case 'authz-check': cmdAuthzCheck(); break;
         case 'submit-cert': cmdSubmitCert(args); break;
+        case 'set-token': cmdSetToken(args); break;
         case 'request-extract': cmdRequestExtract(); break;
         default:
           printLine(`<span class="c-red">bash: ${escapeHtml(cmd)}: command not found</span> <span class="c-muted">(พิมพ์ help หรือ tools)</span>`);
@@ -1954,8 +2208,7 @@
     const ALL_CMDS = [
       'help', 'mission', 'status', 'tools', 'hint', 'ls', 'cd', 'pwd', 'cat', 'clear',
       'whoami', 'id', 'uname', 'date', 'history', 'show-clue',
-      'verify', 'decrypt', 'totp-qr', 'auth',
-      'authz-check', 'submit-cert', 'reissue-jwt', 'set-token', 'request-extract'
+      'verify', 'decrypt', 'auth', 'authz-check', 'submit-cert', 'set-token', 'request-extract'
     ];
 
     document.getElementById('prompt-row').addEventListener('submit', (e) => {
@@ -1983,15 +2236,42 @@
           if (matches.length === 1) inputEl.value = matches[0] + ' ';
         } else {
           const last = parts[parts.length - 1];
-          const files = (FS_DIRS[state.cwd] || []).filter(f => last.startsWith('.') || !f.startsWith('.'));
-          const matches = files.filter(f => f.startsWith(last));
-          if (matches.length === 1) { parts[parts.length - 1] = matches[0]; inputEl.value = parts.join(' '); }
+          const slashIdx = last.lastIndexOf('/');
+          let searchDir = state.cwd;
+          let prefix = '';
+          let partial = last;
+          if (slashIdx !== -1) {
+            const rawDir = last.slice(0, slashIdx) || '/';
+            searchDir = resolveVirtualPath(rawDir);
+            prefix = last.slice(0, slashIdx + 1);
+            partial = last.slice(slashIdx + 1);
+          }
+          if (FS_DIRS[searchDir] && isDirUnlocked(searchDir)) {
+            const files = FS_DIRS[searchDir].filter(f => partial.startsWith('.') || !f.startsWith('.'));
+            const matches = files.filter(f => f.startsWith(partial));
+            if (matches.length === 1) {
+              parts[parts.length - 1] = prefix + matches[0];
+              inputEl.value = parts.join(' ');
+            }
+          }
         }
       }
     });
 
+    // Close only the topmost open modal on Escape
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeModal('clue-modal'); closeModal('guide-modal'); }
+      if (e.key === 'Escape') {
+        if (document.getElementById('clue-modal').classList.contains('open')) closeModal('clue-modal');
+        else if (document.getElementById('guide-modal').classList.contains('open')) closeModal('guide-modal');
+      }
+    });
+
+    // Close modal when clicking backdrop outside card
+    ['clue-modal', 'guide-modal'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => {
+        if (e.target === el) closeModal(id);
+      });
     });
 
     viewportEl.addEventListener('click', (e) => {
@@ -2012,6 +2292,12 @@
     document.getElementById('btn-reset').addEventListener('click', () => { Sound.beep(); bootSystem(); });
 
     function bootSystem() {
+      sessionGen += 1;
+      clearScheduledTimeouts();
+      if (guideTickInterval) { clearInterval(guideTickInterval); guideTickInterval = null; }
+      document.getElementById('clue-modal').classList.remove('open');
+      document.getElementById('guide-modal').classList.remove('open');
+
       state = createInitialState();
       authWizard = null;
       outEl.innerHTML = '';
@@ -2019,15 +2305,15 @@
       updateHUD();
 
       [
-        '<span class="c-green c-bold">[BOOT]</span> SUT Emergency Intranet Kernel v6.8.0-zero-v3 [MEDIUM] ... <span class="c-green">OK</span>',
+        '<span class="c-green c-bold">[BOOT]</span> SUT Emergency Intranet Kernel v6.8.0-zero-v3.2 [MEDIUM] ... <span class="c-green">OK</span>',
         '<span class="c-amber">[WARN]</span> External internet uplink disconnected — Quarantine Zone Lockdown active.',
         '<span class="c-cyan">[RADIO]</span> Rescue helicopter extraction window: <span class="c-amber">02:00:00</span> remaining.',
         '<span class="c-muted">       Clear all 3 stages sequentially: [1:CRYPTO] → [2:AUTH] → [3:AUTHZ]</span>'
-      ].forEach((html, idx) => setTimeout(() => printLine(html), idx * 120));
+      ].forEach((html, idx) => scheduleTimeout(() => printLine(html), idx * 120));
 
-      setTimeout(() => {
+      scheduleTimeout(() => {
         cmdMission();
-        printLine('<span class="c-muted">Tip: ใช้คำสั่ง <code>tools</code> เพื่อเปิดเครื่องมือภายนอก (CyberChef, WolframAlpha, jwt.io) หรือ <code>hint 1</code></span>', 'thai');
+        printLine('<span class="c-muted">Tip: ใช้คำสั่ง <code>tools</code> (WolframAlpha, CyberChef, jwt.io), <code>hint 1</code> เมื่อต้องการคำใบ้ หรือกด <strong>DEMO GUIDE</strong> มุมขวาบน</span>', 'thai');
         inputEl.focus();
       }, 550);
     }
